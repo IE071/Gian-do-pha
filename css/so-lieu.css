@@ -1,0 +1,45 @@
+/* Màn hình nhập số liệu */
+.luoi-o { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; align-items: start; }
+.the-nhiet { display: flex; flex-wrap: wrap; gap: 8px; }
+.the-nhiet .nut[aria-pressed="true"] { background: var(--nhan); border-color: var(--nhan); color: #fff; }
+.the-nhiet .nut .dau-loi { color: var(--loi); font-weight: 700; }
+.the-nhiet .nut[aria-pressed="true"] .dau-loi { color: #ffd2cd; }
+
+table.bang-nhap { border-collapse: collapse; width: 100%; table-layout: fixed; }
+.bang-nhap th { text-align: left; font-weight: 400; font-size: 0.82rem; color: var(--muc-phu); padding: 0 4px 4px; overflow-wrap: anywhere; vertical-align: bottom; }
+.bang-nhap td { padding: 3px 4px; vertical-align: top; }
+.bang-nhap .c-tt { width: 26px; color: var(--muc-phu); font-size: 0.82rem; padding-top: 13px; text-align: right; }
+.bang-nhap .c-so { width: 21%; }
+.bang-nhap .c-nuoc { width: 64px; }
+.bang-nhap .c-xoa { width: 40px; }
+.bang-nhap td.nuoc { text-align: right; padding-top: 12px; color: var(--muc-phu); font-size: 0.92rem; }
+.bang-nhap input.so { text-align: right; padding: 6px 8px; }
+.bang-nhap .nut.tron { width: 34px; min-height: 38px; border-color: transparent; background: none; color: var(--muc-phu); }
+.bang-nhap .dong-ghi td { padding: 0 4px 6px 34px; font-size: 0.86rem; color: var(--muc-phu); }
+.bang-nhap .dong-ghi.loi td { color: var(--loi); }
+.goi-y { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; }
+
+.pha-ran { display: grid; gap: 10px; }
+.pha-ran > p { margin: 0; }
+.pha-ran > div { display: grid; grid-template-columns: 40px minmax(0, 1fr) minmax(0, 1fr); gap: 4px 10px; align-items: center; }
+.pha-ran .phu { grid-column: 2 / -1; }
+
+.xem-truoc th { vertical-align: top; min-width: 96px; }
+.xem-truoc select { min-height: 34px; padding: 2px 6px; font-size: 0.88rem; }
+.xem-truoc .mo td, .xem-truoc td.mo { color: #8a9491; }
+
+@media (max-width: 480px) {
+  .bang-nhap .c-tt { width: 0; padding: 0; font-size: 0; }
+  .bang-nhap .dong-ghi td { padding-left: 4px; }
+  .bang-nhap .c-so { width: 17.5%; }
+  .bang-nhap input.so { padding: 6px; }
+  .bang-nhap .c-nuoc { width: 50px; }
+  .bang-nhap td.nuoc { font-size: 0.82rem; padding-top: 14px; }
+  .bang-nhap .c-xoa { width: 34px; }
+  .bang-nhap :is(td, th):not(.c-tt) { padding-left: 2px; padding-right: 2px; }
+}
+
+/* Bảng nguyên tử khối */
+.luoi-nt { display: grid; grid-template-columns: repeat(auto-fill, minmax(124px, 1fr)); gap: 8px 14px; }
+.nt { display: grid; grid-template-columns: 34px minmax(0, 1fr); align-items: center; gap: 6px; }
+.nt input { min-height: 36px; padding: 4px 8px; text-align: right; }
