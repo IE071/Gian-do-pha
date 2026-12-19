@@ -15,7 +15,16 @@ const laSo = (x) => x !== null && x !== '' && Number.isFinite(Number(x));
 export const khoaDinh = (tg) => (tg.kieu === 'vuong' ? `vuong-${tg.gocVuong}` : tg.kieu);
 
 /** Bản sạch của một giản đồ, đọc được cả file cũ hoặc thiếu trường. */
+/** Bài tập đang làm: { dang, de: { ô: chuỗi }, dv, mo }, null nếu chưa chọn. */
+function chuanBai(b) {
+  if (!b || typeof b.dang !== 'string' || !b.dang) return null;
+  const de = Object.fromEntries(Object.entries(b.de && typeof b.de === 'object' ? b.de : {})
+    .filter(([, v]) => typeof v === 'string' || Number.isFinite(v)).map(([k, v]) => [k, String(v)]));
+  return { dang: b.dang, de, dv: KHOI_LUONG[b.dv] ? b.dv : 'g', mo: b.mo === true };
+}
+
 export function chuanGianDo(g = {}) {
+
   const t = g.tamGiac || {};
   const tamGiac = {
     kieu: ['deu', 'can', 'vuong'].includes(t.kieu) ? t.kieu : 'deu', tiLe: so(t.tiLe, 1, 0.4, 1.6), gocVuong: t.gocVuong === 'phai' ? 'phai' : 'trai',
@@ -30,6 +39,7 @@ export function chuanGianDo(g = {}) {
     M: ['t', 'b'].filter((k) => laSo(g.M?.a ?? null) && laSo(g.M?.[k] ?? null)).map((k) => ({ a: String(g.M.a), [k]: String(g.M[k]) }))[0] || null,
     tongLuong: { so: String(g.tongLuong?.so ?? ''), dv: KHOI_LUONG[g.tongLuong?.dv] ? g.tongLuong.dv : 'g' },
     truc: { nuocPhai: g.truc?.nuocPhai === true }, theo: ['A', 'B', 'W'].includes(g.theo) ? g.theo : null,
+    bai: chuanBai(g.bai),
   };
 }
 

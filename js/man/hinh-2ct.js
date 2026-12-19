@@ -52,14 +52,14 @@ export function taoHinh2({ he, g }) {
       }
       return { nut: { x0: rong - 150, x1: rong, y0: 0, y1: 54 } };
     },
-    ve(canh, { chon, mocA = [], ...tuy }) {
+    ve(canh, { chon, mocA = [], mocT = [], ...tuy }) {
       if (!du.lop) return { cacLop: [], nhan: new Map() };
       const c = chon && chinhXac(chon);
-      const M = g.M && { a: Number(g.M.a), T: Number(g.M.t) };
+      const M = !tuy.duong && g.M && { a: Number(g.M.a), T: Number(g.M.t) };
       // Ảnh xuất cả giản đồ có trục riêng (canh.geo), tỉ lệ cố định chứ không theo khung trên màn hình.
       return veGianDo2({ ...canh, tr: canh.geo || tr, lop: du.lop, chat: du.chat }, {
         ...tuy, chon: c && (c.loai === 'vung' ? { ...c, vungChon: vungTai(c) } : c), M,
-        moc: M ? [{ T: M.T, chu: vietNguyen(g.M.t) }] : [], mocA: mocA.map((a) => ({ a: a.so(), chu: vietSo(a, n()) })) });
+        moc: [...(M ? [{ T: M.T, chu: vietNguyen(g.M.t) }] : []), ...mocT], mocA: mocA.map((a) => ({ a: a.so(), chu: vietSo(a, n()) })) });
     },
     viTri: (tp) => ({ a: tp.A.so(), T: Number(g.M.t) }),
     tim: (q, kn, camUng) => (du.lop && tr ? timDoiTuong2(q, { tr, kn, lop: du.lop, chat: du.chat, camUng }) : null),

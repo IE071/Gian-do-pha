@@ -80,3 +80,45 @@ export function veDonBay(donBay, doi) {
     diem, doan: doan.map((d) => [d.p, d.q]),
   };
 }
+
+const BAN_KINH = { dau: 6, 'su-kien': 4.5, cuoi: 6.5, tam: 5, phu: 4.5 };
+/**
+ * Đường đi của bài tập. duong = { diem: [{ ky, vt, vai }], mui: [[i, j]] }: mũi tên nét đứt từ điểm i tới điểm j.
+ * vai: 'dau' (điểm đầu), 'su-kien' (chỗ đổi pha), 'cuoi', 'tam' (điểm trung gian, chỉ là bước tính), 'phu' (điểm để dựng hình).
+ * Trả về { ve: [SVG], diem: [{ ky, q, vai }], doan: [[p, q]] }.
+ */
+export function veDuong(duong, doi) {
+  if (!duong) return { ve: [], diem: [], doan: [] };
+  const diem = duong.diem.map((d) => ({ ...d, q: doi(d.vt) }));
+  const doan = [];
+  const net = [];
+  const dau = [];
+  for (const [i, j] of duong.mui) {
+    const [p, q] = [diem[i].q, diem[j].q];
+    const dai = Math.hypot(q.x - p.x, q.y - p.y);
+    const lui = (BAN_KINH[diem[j].vai] || 5) + 2;
+    doan.push([p, q]);
+    if (dai < lui + 12) {
+      net.push(duongDi([p, q]));
+      continue;
+    }
+    const u = { x: (q.x - p.x) / dai, y: (q.y - p.y) / dai };
+    const mui = { x: q.x - u.x * lui, y: q.y - u.y * lui };
+    const goc = { x: mui.x - u.x * 10, y: mui.y - u.y * 10 };
+    net.push(duongDi([p, goc]));
+    dau.push(`M${SO(mui.x)} ${SO(mui.y)}L${SO(goc.x - u.y * 4.5)} ${SO(goc.y + u.x * 4.5)}L${SO(goc.x + u.y * 4.5)} ${SO(goc.y - u.x * 4.5)}Z`);
+  }
+  const hinh = (x) => {
+    const r = BAN_KINH[x.vai] || 5;
+    if (x.vai === 'tam') return veTron(x.q, r, { fill: '#fff', stroke: NHAN, 'stroke-width': 1.6, 'stroke-dasharray': '2.5 2' });
+    if (x.vai === 'dau' || x.vai === 'phu') return veTron(x.q, r, { fill: '#fff', stroke: NHAN, 'stroke-width': x.vai === 'dau' ? 2.5 : 1.6 });
+    return veTron(x.q, r, { fill: NHAN, stroke: '#fff', 'stroke-width': x.vai === 'cuoi' ? 2 : 1.6 });
+  };
+  const d = net.join('');
+  return {
+    ve: [s('path', { d, fill: 'none', stroke: '#fff', 'stroke-width': 5, 'stroke-linecap': 'round', 'stroke-opacity': 0.85 }),
+      s('path', { d, fill: 'none', stroke: NHAN, 'stroke-width': 2.2, 'stroke-dasharray': '7 4', 'stroke-linecap': 'round' }),
+      s('path', { d: dau.join(''), fill: NHAN, stroke: '#fff', 'stroke-width': 1, 'stroke-linejoin': 'round' }), ...diem.map(hinh)],
+    diem, doan,
+  };
+}

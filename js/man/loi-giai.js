@@ -28,7 +28,7 @@ export function tomTatDonBay(th, { tenM, dv, n }) {
 }
 
 /** Bảng lượng từng pha: mỗi dòng một pha, mỗi cột một trường hợp. */
-function bangKetQua(giai, n) {
+export function bangKetQua(giai, n) {
   const dong = new Map();
   giai.forEach((th, j) => {
     for (const p of coKq(th) ? th.kq.pha : []) {
@@ -52,9 +52,17 @@ function bangKetQua(giai, n) {
         : [o(d.m[0].chuoi(n)), o(d.m[0].nhan(100).chia(tong).chuoi(n))])))));
 }
 
-const bangBuoc = ({ cot, hang }) => h('div', { class: 'cuon-ngang' }, h('table', { class: 'bang-gon' },
-  h('thead', {}, h('tr', {}, cot.map((c, i) => h('th', { class: i ? 'so' : null }, c)))),
-  h('tbody', {}, hang.map((r) => h('tr', {}, r.map((c, i) => h('td', { class: i ? 'so' : null }, veCongThuc(c))))))));
+/** Bảng trong lời giải. Cột có chữ (trạng thái, diễn biến) để xuống dòng được, cột số thì căn phải, không ngắt. */
+export function bangBuoc({ cot, hang }) {
+  const so = cot.map((_, i) => i > 0 && !hang.some((r) => /[A-Za-zÀ-ỹ]/.test(String(r[i] ?? ''))));
+  return h('div', { class: 'cuon-ngang' }, h('table', { class: 'bang-gon' },
+    h('thead', {}, h('tr', {}, cot.map((c, i) => h('th', { class: so[i] ? 'so' : null }, c)))),
+    h('tbody', {}, hang.map((r) => h('tr', {}, r.map((c, i) => h('td', { class: so[i] ? 'so' : null }, veCongThuc(c))))))));
+}
+
+/** Các bước giải [{ ten, giai, dong, bang? }] thành danh sách đánh số. */
+export const dsBuoc = (buoc) => h('ol', { class: 'cac-buoc' }, buoc.map((b) => h('li', {}, h('h3', {}, b.ten),
+  b.giai.map((x) => h('p', {}, veCongThuc(x))), b.dong.map((x) => h('p', { class: 'cong-thuc' }, veCongThuc(x))), b.bang && bangBuoc(b.bang))));
 
 /**
  * giai: [{ khoa, ten, kq, khongRo }] kèm giai.dv, giai.coTong; tab: khóa trường hợp đang xem.
@@ -85,8 +93,7 @@ export function khoiLoiGiai({ giai, tab, n, cach, theo, hai, chat, mo, giangToaD
       : `Làm tròn từng bước nên cộng các pha lại lệch so với ban đầu, nhiều nhất ${lech.lech.triTuyetDoi().chuoi(n)} ${dv} ở ${lech.k ? lech.ten : 'tổng lượng'}${lech.pt ? ` (${lech.pt.triTuyetDoi().chuoi(2)} %)` : ''}. Xem bảng ở bước cuối.`),
     kq?.loi && h('p', { class: 'bao loi' }, kq.loi),
     th.khongRo && h('p', { class: 'bao canh-bao' }, th.khongRo),
-    coKq(th) && muc('giai', 'Lời giải từng bước', h('ol', { class: 'cac-buoc' }, kq.buoc.map((b) => h('li', {}, h('h3', {}, b.ten),
-      b.giai.map((x) => h('p', {}, veCongThuc(x))), b.dong.map((x) => h('p', { class: 'cong-thuc' }, veCongThuc(x))), b.bang && bangBuoc(b.bang))))),
+    coKq(th) && muc('giai', 'Lời giải từng bước', dsBuoc(kq.buoc)),
     coDonBay && muc('viSao', 'Vì sao lấy đoạn ở phía đối diện?', viSaoNguoc(kq, { n, dv, chat })),
     coDonBay && muc('toaDo', hai ? 'Vì sao các pha nằm trên một đường ngang?' : 'Tọa độ và độ dài trên tam giác', giangToaDo(kq)),
   ];

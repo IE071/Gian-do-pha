@@ -92,3 +92,12 @@
 .mau-o { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; border: 1px solid rgb(0 0 0 / 0.25); }
 .bap-benh { display: block; width: 100%; max-width: 320px; height: auto; }
 .truong { padding-left: 10px; border-left: 3px solid var(--vien); gap: 6px; }
+
+/* Bài tập */
+.bt .bai-luoi { display: grid; grid-template-columns: repeat(auto-fill, minmax(128px, 1fr)); gap: 8px; align-items: end; }
+.bt .bai-nut { display: flex; flex-wrap: wrap; gap: 8px; }
+.bt .ket-qua { margin: 0; padding-left: 20px; display: grid; gap: 6px; }
+.bt .bao.ds { gap: 6px; }
+/* Bảng diễn biến nhiều cột chữ: giữ cột đủ rộng để đọc, màn hẹp thì vuốt ngang. */
+.bt .dien-bien { min-width: 0; }
+.bt .dien-bien table { min-width: 31rem; }

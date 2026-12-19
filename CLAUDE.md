@@ -22,9 +22,10 @@ App riêng cho một sinh viên kỹ thuật hóa học học Công nghệ muố
   - 3 cấu tử: `toa-do` (tam giác ↔ thành phần), `vung` (chia vùng, trạng thái), `mo-ta` (lời giải thích), `pha-3ct` (các pha tại một điểm).
   - 2 cấu tử: `truc-2ct` (trục nhiệt độ – %), `vung-2ct` (nhánh, điểm ba pha, vùng, pha tại một điểm), `mo-ta-2ct`.
   - Đòn bẩy chung: `don-bay` (giải từng bước, hai chế độ làm tròn, cân bằng), `pha-don-bay` (lấy các pha cho đòn bẩy từ giản đồ).
+  - Bài tập: `dang-bai` (các dạng, ô nhập, `boiCanh`), `bai-chung`. 2 cấu tử: `duong-2ct` (dò đường ngang, dọc), `bai-2ct` (giữ nhiệt độ, phần dùng chung), `bai-2ct-nhiet` (đổi nhiệt độ). 3 cấu tử: `duong-3ct` (cắt đoạn thẳng với biên vùng), `bai-3ct` (một nhiệt độ), `bai-3ct-hai` (đổi nhiệt độ, chu trình). Kết quả `{ ketQua, buoc, dienBien, hinh, donBay, cuoi }` hoặc `{ khongDuoc: [lý do] }`.
 - `js/du-lieu/`: `he` (cấu trúc hệ, bảng), `kiem-tra-bang` (báo lỗi, dựng đẳng nhiệt), `kiem-tra-2ct` (kiểm tra, gộp bảng 2 cấu tử), `doc-bang` (dán bảng, bảng ngang), `doc-pha-ran`, `gian-do` (cấu trúc giản đồ lưu, dựng lớp vẽ), `kho` (IndexedDB), `sao-luu` (file JSON).
-- `js/ve/`: `nen-ve` (phần vẽ chung: màu, điểm, nhãn, đòn bẩy), `ve-gian-do` (tam giác), `ve-2ct` và `truc` (nhiệt độ – %), `luoi`, `nhan` (xếp nhãn), `canh` / `canh-2ct` (tìm vật dưới con trỏ), `khung-nhin` (phóng, kéo), `cu-chi`, `xuat-png`.
-- `js/man/`: từng màn hình. Màn giản đồ: `gian-do` (chung) gọi `hinh-3ct` hoặc `hinh-2ct` (phần riêng từng loại hệ, cùng bộ hàm); `thong-tin` (khối thông tin, chú thích), `loi-giai` (khối lời giải đòn bẩy), `giang-giai` (vì sao đòn bẩy ngược, tọa độ), `xuat-anh`.
+- `js/ve/`: `nen-ve` (phần vẽ chung: màu, điểm, nhãn, đòn bẩy, đường đi của bài tập), `ve-gian-do` (tam giác), `ve-2ct` và `truc` (nhiệt độ – %), `luoi`, `nhan` (xếp nhãn), `canh` / `canh-2ct` (tìm vật dưới con trỏ), `khung-nhin` (phóng, kéo), `cu-chi`, `xuat-png`.
+- `js/man/`: từng màn hình. Màn giản đồ: `gian-do` (chung) gọi `hinh-3ct` hoặc `hinh-2ct` (phần riêng từng loại hệ, cùng bộ hàm); `thong-tin` (khối thông tin, chú thích), `loi-giai` (khối lời giải đòn bẩy), `bai-tap` (khối bài tập: chọn dạng, nhập số, lời giải, vẽ đường đi), `giang-giai` (vì sao đòn bẩy ngược, tọa độ), `xuat-anh`.
 - `js/giao-dien/`: `dom`, `bieu-tuong`, `hop-thoai`, `bieu-thuc` (vẽ phân số, chỉ số dưới trong lời giải). `js/ung-dung.js`: trạng thái chung và lưu. `js/app.js`: điều hướng.
 - `css/`: `nen`, `khung`, `so-lieu`, `gian-do`. `cong-cu/`: script PowerShell. `test/`: thêm file test thì thêm tên vào `test/chay.js`.
 

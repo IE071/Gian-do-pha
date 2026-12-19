@@ -36,7 +36,7 @@ const tenL = (lop, p) => {
 /** Tên các pha của một trường hợp, vd ["dung dịch E", "KNO₃ rắn"]. */
 export const dsPha2 = (lop, th) => th.pha.map((p) => (p.loai === 'L' ? tenL(lop, p) : ranCua2(lop, p.khoa)));
 
-const TT = { L: 'Chưa bão hòa', 'bao-hoa': 'Bão hòa', L1: 'Đã kết tinh', RR: 'Không còn dung dịch', R: 'Chỉ có chất rắn' };
+export const TT = { L: 'Chưa bão hòa', 'bao-hoa': 'Bão hòa', L1: 'Đã kết tinh', RR: 'Không còn dung dịch', R: 'Chỉ có chất rắn' };
 
 /**
  * Trạng thái của hệ có a % muối ở t độ (PhanSo):

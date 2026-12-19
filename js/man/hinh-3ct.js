@@ -47,7 +47,7 @@ export function taoHinh3({ he, g }) {
       return { nut: { x0: rong - 56, x1: rong, y0: 0, y1: 148 } };
     },
     /** tuy.donBay: vị trí là thành phần (PhanSo) đã đổi qua viTri. */
-    ve: (canh, { chon, ...tuy }) => veGianDo({ ...canh, tg, lop: du.lop, chat: du.chat }, { ...tuy, chon: chonVe(chon), M: diemM() }),
+    ve: (canh, { chon, ...tuy }) => veGianDo({ ...canh, tg, lop: du.lop, chat: du.chat }, { ...tuy, chon: chonVe(chon), M: tuy.duong ? null : diemM() }),
     viTri: (tp) => ({ a: tp.A.so(), b: tp.B.so() }),
     tim: (q, kn, camUng) => (du.lop.length ? timDoiTuong(q, { tg, kn, lop: du.lop, chat: du.chat, camUng }) : null),
     /** Tâm nhìn để lưu: ở tam giác thì lưu thẳng tọa độ hình. */

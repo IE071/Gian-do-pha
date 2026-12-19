@@ -2,8 +2,8 @@
 
 ## Giai đoạn (thứ tự mới người dùng đưa ngày 17/12/2026, thay thứ tự cũ)
 1. **Nhập số liệu, giản đồ 3 cấu tử, lưu, phóng to**: xong, người dùng đã xác nhận.
-2. **Giản đồ 2 cấu tử và đòn bẩy**: kế hoạch đã duyệt, đã làm xong, test đạt 175/0. CHỜ NGƯỜI DÙNG THỬ rồi mới sang giai đoạn 3.
-3. **Dạng bài tập**: chưa làm.
+2. **Giản đồ 2 cấu tử và đòn bẩy**: xong, người dùng đã duyệt.
+3. **Dạng bài tập**: đã làm xong, test đạt 225/0. CHỜ NGƯỜI DÙNG THỬ rồi mới sang giai đoạn 4.
 4. **Chế độ học và luyện**, hướng dẫn GitHub Pages và cài điện thoại: chưa làm. Cần mô tả quy trình trên lớp trước.
 
 Mỗi giai đoạn xong: chạy test, cập nhật CLAUDE.md và file này, commit, chỉ cách thử, dừng chờ.
@@ -109,3 +109,25 @@ Test: số giả có dạng eutecti đơn giản, hydrat không bền kèm độ
 ## Đang chờ người dùng (không bắt buộc)
 - Ảnh một bảng độ tan, một giản đồ và một bài giải đòn bẩy trên lớp, để trình bày cho giống.
 - Mô tả quy trình trên lớp, cần trước giai đoạn 4.
+
+## Giai đoạn 3 đã làm (chờ người dùng thử)
+- Màn giản đồ có khối "Bài tập" ở cột bên (sau "Đặt điểm M theo số"): chọn dạng, nhập số (điền sẵn từ điểm M và tổng lượng), chọn đơn vị g/kg/tấn, chọn cách làm tròn; bấm Giải. Hiện: kết quả, bảng diễn biến, lời giải từng bước, lượng từng pha ở các điểm cần đòn bẩy (bảng nhiều cột), đòn bẩy từng bước; chọn đòn bẩy nào vẽ lên hình. Bài không làm được thì nêu lý do.
+- Đường đi vẽ lên giản đồ: mũi tên nét đứt, điểm đầu rỗng, chỗ đổi pha chấm đặc có nhãn M₁, M₂..., điểm trung gian K vẽ rỗng nét đứt. Khi đang hiện bài, điểm M và đòn bẩy tại M tạm ẩn ("Bỏ bài" để hiện lại). Ảnh PNG có đường đi và vài câu kết quả.
+- Bài đang làm lưu trong phiên và theo giản đồ đã lưu (`g.bai = { dang, de, dv, mo }`), đổi số liệu hay cách làm tròn thì giải lại.
+- 2 cấu tử (10 dạng): bay hơi tới vừa bão hòa / tới % cả hệ; pha loãng tới % / tới tan hết tinh thể; làm lạnh, đun nóng T₁ → T₂; nhiệt độ bắt đầu kết tinh; nhiệt độ để thu lượng tinh thể cho trước; kết tinh lại và hiệu suất; thêm muối tới vừa bão hòa; trộn hai phần ở nhiệt độ cuối. Ở eutecti, điểm chuyển pha: hai trường hợp "vừa chạm" và "đã chuyển pha xong".
+- 3 cấu tử (8 dạng): trạng thái và lượng của điểm hệ; bay hơi (muối 1, muối 2 kết tinh, cạn, nước tối đa để chỉ thu một muối); thêm nước giữ lại một muối; thêm muối (kể cả muối kia bị đẩy ra trước); muối kép bền hay phân hủy; trộn 2–3 phần qua K; đổi nhiệt độ; chu trình tách hai muối bằng hai nhiệt độ có nước cái quay vòng.
+- Test: `test/bai-2ct.test.js`, `test/bai-3ct.test.js` (số liệu giả). Tổng 225 đạt.
+
+Lựa chọn tự quyết ở giai đoạn 3 (đã báo người dùng, chờ ý kiến)
+- "Lượng muối cho trước" hiểu là khối lượng tinh thể thu được. Hiệu suất kết tinh lại tính theo muối khan.
+- Đi ngang đúng nhiệt độ ba pha thì từ chối, bảo chọn cao hoặc thấp hơn một chút (ở đó lượng các pha không xác định).
+- Trộn 2 cấu tử: tính và vẽ ở nhiệt độ cuối đề cho.
+- Bay hơi 3 cấu tử dừng khi hết dung dịch; tới cạnh hai muối thì ghi "không còn dung dịch", chỉ còn chất rắn.
+- Chu trình: cách tính trong sách, giả thiết chu trình đã ổn định, tinh thể khô, không hao hụt; hòa tan ở nhiệt độ cao, kết tinh ở nhiệt độ thấp; P là giao của đường H₂O–E nóng với đường muối cần thu–E lạnh; nước thêm trước khi làm lạnh phải bay hơi lúc hòa tan nóng để vòng khép kín. Chỉ tính khi hai muối tách riêng (không làm với muối kép).
+- Đổi nhiệt độ 3 cấu tử và chu trình cần giản đồ đang chồng hai nhiệt độ.
+
+Quyết định kỹ thuật thêm ở giai đoạn 3
+- Dò đường đi bằng phân số: đường thẳng cắt mọi cạnh của các vùng (3 cấu tử) hay các nhánh, đoạn ngang, vạch (2 cấu tử); trạng thái mỗi khúc lấy ở giữa khúc; lượng ở chỗ đổi pha tính theo vùng vừa đi qua (pha mới có lượng 0).
+- Giao điểm viết thành hệ hai ẩn như bấm máy (phương trình hai đường, nghiệm); nằm giữa hai dòng số liệu thì ghi là nội suy thẳng.
+- Bảng trong lời giải: cột có chữ thì xuống dòng, cột số căn phải; bảng diễn biến giữ cột đủ rộng, màn hẹp thì vuốt ngang.
+- `cong-cu/chay-test.ps1` đôi khi báo "đang chạy" ở lần chạy ngay sau `dong-goi.ps1` (trình duyệt ẩn khởi động chậm); chạy lại là ra kết quả.

@@ -6,7 +6,7 @@ import { sangHinh } from '../tinh/truc-2ct.js';
 import { tenBaPha, tenVung2 } from '../tinh/mo-ta-2ct.js';
 import { KHOA_NUOC } from '../tinh/vung.js';
 import { dsVach, taoDoi2 } from './canh-2ct.js';
-import { datNhan, duongDi, gomNhan, MUC, NHAN, nhat, SO, toMau, veDonBay, veM, veSoc, veTron } from './nen-ve.js';
+import { datNhan, duongDi, gomNhan, MUC, NHAN, nhat, SO, toMau, veDonBay, veDuong, veM, veSoc, veTron } from './nen-ve.js';
 import { veTruc } from './truc.js';
 
 /** Màu tô của một vùng: { fill, soc? }. */
@@ -15,10 +15,10 @@ export const toVung2 = (v, lop, chat, ma) =>
 
 /**
  * canh: { tr, kn, khung, lop: { gd, ran }, chat: { A, W }, tranh: [hộp không được ghi chữ đè lên] }
- * tuy: như veGianDo của hệ 3 cấu tử; M là { a, T }, donBay có vị trí { a, T }; moc, mocA: số cần ghi đậm trên trục nhiệt độ và trục %.
+ * tuy: như veGianDo của hệ 3 cấu tử; M là { a, T }, donBay và duong có vị trí { a, T }; moc, mocA: số cần ghi đậm trên trục nhiệt độ và trục %.
  * Trả về { cacLop: [SVG], nhan: Map khóa → nhãn đã đặt }.
  */
-export function veGianDo2({ tr, kn, khung, lop, chat, tranh = [] }, { luoi = true, nhan = true, coChu = 13, nhanKeo = {}, chon = null, M = null, donBay = null, moc = [], mocA = [], ma = 'soc', nhanCu = null }) {
+export function veGianDo2({ tr, kn, khung, lop, chat, tranh = [] }, { luoi = true, nhan = true, coChu = 13, nhanKeo = {}, chon = null, M = null, donBay = null, duong: duongBai = null, moc = [], mocA = [], ma = 'soc', nhanCu = null }) {
   const doi = taoDoi2(tr, kn);
   const { gd, ran } = lop;
   const { o } = kn;
@@ -77,6 +77,7 @@ export function veGianDo2({ tr, kn, khung, lop, chat, tranh = [] }, { luoi = tru
 
   // Đường gióng từ các điểm của đòn bẩy (hoặc từ M) xuống trục % và từ M sang trục nhiệt độ
   const db = veDonBay(donBay, doi);
+  const dd = veDuong(duongBai, doi);
   const qM = M && doi(M);
   const giongNet = { fill: 'none', stroke: MUC, 'stroke-width': 1, 'stroke-opacity': 0.55, 'stroke-dasharray': '3 4' };
   const duongGiong = [];
@@ -90,6 +91,11 @@ export function veGianDo2({ tr, kn, khung, lop, chat, tranh = [] }, { luoi = tru
   if (qM && trongO(qM)) {
     cham.push({ ...qM, r: 8 });
     them('M', 'M', qM, { dam: true, co: coChu + 1, uuTien: 95 });
+  }
+  for (const d of dd.diem) {
+    if (!trongO(d.q)) continue;
+    cham.push({ ...d.q, r: 7 });
+    them(`dd-${d.ky}`, d.ky, d.q, { dam: true, uuTien: 93 });
   }
   for (const d of db.diem) {
     if (!trongO(d.q)) continue;
@@ -120,7 +126,7 @@ export function veGianDo2({ tr, kn, khung, lop, chat, tranh = [] }, { luoi = tru
       if (manh && dienTich(manh) > 60) them(khoa, chu, manh[0], { daGiac: manh, uuTien: 50 + Math.min(20, dienTich(manh) / 4000) });
     }
   }
-  const doan = [...db.doan];
+  const doan = [...db.doan, ...dd.doan];
   const themDoan = (p, q) => doan.push([doi(p), doi(q)]);
   for (const n of gd.nhanh) for (let i = 0; i + 1 < n.diem.length; i++) themDoan(n.diem[i], n.diem[i + 1]);
   for (const b of gd.baPha) themDoan({ a: b.tu.so(), T: b.T }, { a: b.den.so(), T: b.T });
@@ -134,7 +140,7 @@ export function veGianDo2({ tr, kn, khung, lop, chat, tranh = [] }, { luoi = tru
   return {
     cacLop: [s('defs', {}, [...soc.values()].map(veSoc), s('clipPath', { id: idO }, s('rect', khungO))),
       trong(vung, truc.duong, duong, noiBat, duongGiong), s('rect', { ...khungO, fill: 'none', stroke: MUC, 'stroke-width': 1.6 }),
-      s('g', {}, diem, vongChon), trong(db.ve), s('g', {}, qM && trongO(qM) ? veM(qM) : []), ...truc.so, chu.ve],
+      s('g', {}, diem, vongChon), trong(dd.ve), trong(db.ve), s('g', {}, qM && trongO(qM) ? veM(qM) : []), ...truc.so, chu.ve],
     nhan: chu.nhan,
   };
 }

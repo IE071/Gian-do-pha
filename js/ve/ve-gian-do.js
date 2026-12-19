@@ -5,7 +5,7 @@ import { catDaGiac, choRongNhat, dienTich } from '../tinh/hinh-hoc.js';
 import { nhietDo, tenE, tenVung } from '../tinh/mo-ta.js';
 import { dsDinh, dsRanTrong, taoDoi, tpCua } from './canh.js';
 import { veLuoi } from './luoi.js';
-import { datNhan, duongDi, gomNhan, MUC, NHAN, nhat, toMau, veDonBay, veM, veSoc, veTron, veVuong } from './nen-ve.js';
+import { datNhan, duongDi, gomNhan, MUC, NHAN, nhat, toMau, veDonBay, veDuong, veM, veSoc, veTron, veVuong } from './nen-ve.js';
 
 const DUT = { 'stroke-dasharray': '8 5' };
 
@@ -18,10 +18,11 @@ export function toVung(v, lop, chat, ma) {
 
 /**
  * canh: { tg, kn, khung: {x0,y0,x1,y1}, lop: [{ dn, ran, nhietDo }], chat: { A, B, W: { congThuc, ten, mau } }, tranh: [hộp không được ghi chữ đè lên] }
- * tuy: { luoi, nhan, coChu, nhanKeo: { khóa: {dx, dy} } (theo phần của cỡ hình), chon, M, donBay (vị trí là { a, b }), ma, nhanCu (Map, đang kéo thì dùng lại chỗ cũ) }
+ * tuy: { luoi, nhan, coChu, nhanKeo: { khóa: {dx, dy} } (theo phần của cỡ hình), chon, M, donBay (vị trí là { a, b }), duong (đường đi của bài tập, như veDuong),
+ *   ma, nhanCu (Map, đang kéo thì dùng lại chỗ cũ) }
  * Trả về { cacLop: [SVG], nhan: Map khóa → nhãn đã đặt }.
  */
-export function veGianDo({ tg, kn, khung, lop, chat, tranh = [] }, { luoi = true, nhan = true, coChu = 13, nhanKeo = {}, chon = null, M = null, donBay = null, ma = 'soc', nhanCu = null }) {
+export function veGianDo({ tg, kn, khung, lop, chat, tranh = [] }, { luoi = true, nhan = true, coChu = 13, nhanKeo = {}, chon = null, M = null, donBay = null, duong: duongBai = null, ma = 'soc', nhanCu = null }) {
   const doi = taoDoi(tg, kn);
   const td = toaDoDinh(tg);
   const dinh3 = ['trai', 'phai', 'tren'].map((v) => kn.toi(td[v]));
@@ -104,6 +105,11 @@ export function veGianDo({ tg, kn, khung, lop, chat, tranh = [] }, { luoi = true
     }
   }
   // Điểm hai pha đã có nhãn riêng thì đòn bẩy không ghi thêm nhãn trùng.
+  const dd = veDuong(duongBai, doi);
+  for (const d of dd.diem) {
+    cham.push({ ...d.q, r: 7 });
+    if (trongKhung(d.q)) them(`dd-${d.ky}`, d.ky, d.q, { dam: true, uuTien: 93 });
+  }
   const db = veDonBay(donBay, doi);
   for (const d of db.diem) {
     cham.push({ ...d.q, r: 7 });
@@ -129,7 +135,7 @@ export function veGianDo({ tg, kn, khung, lop, chat, tranh = [] }, { luoi = true
       if (manh && dienTich(manh) > 60) them(khoa, chu, manh[0], { daGiac: manh, ngoai: dinh3, uuTien: 50 + Math.min(20, dienTich(manh) / 4000) });
     }
   }
-  const doan = [...db.doan];
+  const doan = [...db.doan, ...dd.doan];
   for (const lp of lop) {
     for (const n of lp.dn.nhanh) for (let i = 0; i + 1 < n.diem.length; i++) doan.push([doi(n.diem[i]), doi(n.diem[i + 1])]);
     for (const n of lp.dn.noi) doan.push([doi(n.tu), doi(n.den)]);
@@ -138,7 +144,7 @@ export function veGianDo({ tg, kn, khung, lop, chat, tranh = [] }, { luoi = true
   const chu = datNhan(ds, { kn, nhanCu, khung, hopCam: l.hop, cham, doan });
   return {
     cacLop: [s('defs', {}, [...soc.values()].map(veSoc)), s('g', {}, vung), s('g', {}, l.duong), s('g', {}, duong), s('g', {}, noiBat),
-      s('g', {}, diem), s('g', {}, db.ve), s('g', {}, M ? veM(doi(M)) : []), ...l.so, chu.ve],
+      s('g', {}, diem), s('g', {}, dd.ve), s('g', {}, db.ve), s('g', {}, M ? veM(doi(M)) : []), ...l.so, chu.ve],
     nhan: chu.nhan,
   };
 }

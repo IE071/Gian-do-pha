@@ -10,6 +10,8 @@ const TEP = [
   'vung-2ct',
   'du-lieu-2ct',
   'don-bay',
+  'bai-2ct',
+  'bai-3ct',
   'mo-ta-2ct',
   'mo-ta',
   've',

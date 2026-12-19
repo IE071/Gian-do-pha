@@ -14,6 +14,7 @@ import { KhungNhin } from '../ve/khung-nhin.js';
 import { ganCuChi } from '../ve/cu-chi.js';
 import { khoiChuThich, khoiThongTin, tongHopLe } from './thong-tin.js';
 import { hinhDonBay, khoiLoiGiai, tomTatDonBay } from './loi-giai.js';
+import { giaiBai, hinhBai, khoiBaiTap, tenDang } from './bai-tap.js';
 import { hopXuatAnh } from './xuat-anh.js';
 import { themHe } from './so-lieu.js';
 import { taoHinh2 } from './hinh-2ct.js';
@@ -25,7 +26,7 @@ function layPhien(heId, bangId) {
   const he = app.timHe(heId) || app.timHe(cu.heId) || app.he[0] || null;
   const giu = he && he.id === cu.heId;
   const g = { ...cu, gianDoId: giu ? app.caiDat.phien?.gianDoId || null : null, heId: he?.id || '' };
-  if (!giu) Object.assign(g, { bangId: [null, null], M: null, nhanKeo: {}, nhin: { tam: null, phong: 1 } });
+  if (!giu) Object.assign(g, { bangId: [null, null], M: null, nhanKeo: {}, nhin: { tam: null, phong: 1 }, bai: null });
   if (bangId) g.bangId = [bangId, g.bangId[1] === bangId ? null : g.bangId[1]];
   return { he, g };
 }
@@ -46,12 +47,15 @@ export function manGianDo(heId, bangId) {
   let giai = null; // lời giải đòn bẩy tại M, mỗi trường hợp một mục
   let tab = null; // trường hợp đang xem
   const mo = { giai: true, viSao: false, toaDo: false };
+  let bai = null; // lời giải bài tập đang hiện: { kq } hoặc { loi }
+  let chonDB = 0; // đòn bẩy nào của bài đang vẽ lên giản đồ
+  const moBai = {};
 
   const svg = s('svg', { class: 'hinh', tabindex: 0, role: 'img', 'aria-label': `Giản đồ ${tenHe(he)}` });
   const re = h('div', { class: 'gd-re', hidden: true });
   const bao = h('div', { class: 'gd-bao', hidden: true });
   const thanh = h('div', { class: 'gd-thanh' });
-  const cot = { tt: h('section', {}), lg: h('section', { class: 'lg', hidden: true }), td: h('section', {}), ct: h('section', {}), kh: h('details', {}), sl: h('section', {}) };
+  const cot = { tt: h('section', {}), lg: h('section', { class: 'lg', hidden: true }), td: h('section', {}), bt: h('section', { class: 'lg bt' }), ct: h('section', {}), kh: h('details', {}), sl: h('section', {}) };
   const khungVe = h('div', { class: `gd-ve${hinh.hai ? ' hai' : ''}` }, svg, h('div', { class: 'gd-phong' },
     [['cong', 'Phóng to', () => phong(1.35)], ['tru', 'Thu nhỏ', () => phong(1 / 1.35)], ['vua', 'Vừa khung', () => { kn.vua(); ve(); luuPhien(); }]]
       .map(([b, t, f]) => h('button', { type: 'button', class: 'nut tron', title: t, 'aria-label': t, onclick: f }, bieuTuong(b, 20)))), re, bao);
@@ -90,7 +94,23 @@ export function manGianDo(heId, bangId) {
     const ds = th?.dung ? [th.dung.M.tp.A, ...th.dung.pha.map((p) => p.tp.A)] : [PhanSo.tao(g.M.a)];
     return ds.filter((x, i) => ds.findIndex((y) => y.soVoi(x) === 0) === i);
   }
-  const tuyVe = () => ({ luoi: g.luoi, nhan: g.nhan, nhanKeo: g.nhanKeo, donBay: dangXem()?.ve || null, mocA: mocA() });
+  // ---- Bài tập: khi đang hiện lời giải thì vẽ đường đi và đòn bẩy của bài thay cho điểm M
+  function tinhBai() {
+    bai = null;
+    if (!g.bai?.mo || !hinh.coHinh) return;
+    try {
+      bai = giaiBai({ du: hinh.du, laHai: hinh.hai }, g.bai, { n: n(), cach: app.caiDat.lamTron });
+    } catch (e) {
+      console.error(e);
+      bai = { loi: [`App gặp lỗi khi giải bài này: ${e.message}`] };
+    }
+  }
+  const dangBai = () => !!bai?.kq && !bai.kq.khongDuoc;
+  const tuyVe = () => {
+    const chung = { luoi: g.luoi, nhan: g.nhan, nhanKeo: g.nhanKeo };
+    const hb = dangBai() ? hinhBai(bai, hinh.hai, chonDB, n()) : null;
+    return hb ? { ...chung, donBay: hb.donBay, duong: hb.duong, mocA: hb.mocA, mocT: hb.mocT } : { ...chung, donBay: dangXem()?.ve || null, mocA: mocA() };
+  };
 
   // ---- Vẽ
   function ve(nhanh = false) {
@@ -201,6 +221,7 @@ export function manGianDo(heId, bangId) {
     hinh.dung();
     if (chon && chon.loai !== 'vung') chon = null;
     tinhGiai();
+    tinhBai();
     veTatCa();
     luuPhien();
   }
@@ -216,12 +237,12 @@ export function manGianDo(heId, bangId) {
   }
 
   function veLoiGiai() {
-    cot.lg.hidden = !giai;
-    if (!giai) return;
+    cot.lg.hidden = !giai || dangBai();
+    if (cot.lg.hidden) return;
     thay(cot.lg, khoiLoiGiai({
       giai, tab, n: n(), cach: app.caiDat.lamTron, theo: g.theo, hai: hinh.hai, chat: chatGiai(), mo, giangToaDo: hinh.giangToaDo,
       khiDoiTab: (k) => { tab = k; veLoiGiai(); ve(); },
-      khiDoiLamTron: async (doi) => { await app.luuCaiDat(doi); tinhGiai(); veTatCa(); },
+      khiDoiLamTron: async (doi) => { await app.luuCaiDat(doi); tinhGiai(); tinhBai(); veTatCa(); },
       khiDoiTheo: (k) => { g.theo = k; tinhGiai(); veLoiGiai(); ve(); luuPhien(); },
     }));
   }
@@ -249,6 +270,30 @@ export function manGianDo(heId, bangId) {
     } }, 'Bỏ điểm M')));
   }
 
+  function veBaiTap() {
+    cot.bt.hidden = !hinh.coHinh;
+    if (!hinh.coHinh) return;
+    const veLai = () => { veBaiTap(); veLoiGiai(); ve(); };
+    thay(cot.bt, khoiBaiTap({ du: hinh.du, laHai: hinh.hai, g, bai: g.bai, ketQua: bai, chonDB, n: n(), cach: app.caiDat.lamTron, mo: moBai,
+      khiNhap: () => luuPhien(),
+      khiDoi: (moi, giaiNgay) => {
+        g.bai = moi;
+        if (giaiNgay) chonDB = 0;
+        tinhBai();
+        veLai();
+        luuPhien();
+      },
+      khiBo: () => {
+        g.bai.mo = false;
+        bai = null;
+        veLai();
+        luuPhien();
+      },
+      khiChonDB: (i) => { chonDB = i; veBaiTap(); ve(); },
+      khiDoiLamTron: async (doi) => { await app.luuCaiDat(doi); tinhGiai(); tinhBai(); veTatCa(); },
+    }));
+  }
+
   function veKieuHinh() {
     const dangMo = cot.kh.open;
     thay(cot.kh, h('summary', {}, hinh.tenKieuHinh), hinh.kieuHinh(doiHinh));
@@ -273,11 +318,13 @@ export function manGianDo(heId, bangId) {
     }
     cot.ct.hidden = !hinh.coHinh;
     cot.td.hidden = !hinh.coHinh;
+    cot.bt.hidden = !hinh.coHinh;
     if (hinh.coHinh) thay(cot.ct, h('h2', {}, 'Chú thích'), khoiChuThich(hinh.chuThich()));
     veThanh();
     veThongTin();
     veLoiGiai();
     veFormM();
+    veBaiTap();
     veKieuHinh();
     veSoLieu();
     ve();
@@ -286,7 +333,8 @@ export function manGianDo(heId, bangId) {
   function xuatAnh() {
     const th = dangXem();
     const tomTat = th && g.M ? tomTatDonBay(th, { tenM: hinh.tenM(), dv: giai.dv, n: n() }) : '';
-    hopXuatAnh({ anh: hinh.anh(), ve: hinh.ve, kn, tuy: tuyVe(), ghiThem: tomTat ? [tomTat] : [] });
+    const ghiThem = dangBai() ? [`${tenDang(hinh.hai, g.bai.dang)}.`, ...bai.kq.ketQua.slice(0, 3)] : tomTat ? [tomTat] : [];
+    hopXuatAnh({ anh: hinh.anh(), ve: hinh.ve, kn, tuy: tuyVe(), ghiThem });
   }
 
   async function luuGianDo() {
@@ -305,7 +353,8 @@ export function manGianDo(heId, bangId) {
   Object.assign(kn, { tam: g.nhin.tam, phong: g.nhin.phong });
   chon = hinh.chonM();
   tinhGiai();
-  const el = h('div', { class: 'gd' }, thanh, khungVe, h('div', { class: 'gd-cot' }, cot.tt, cot.lg, cot.td, cot.ct, cot.kh, cot.sl));
+  tinhBai();
+  const el = h('div', { class: 'gd' }, thanh, khungVe, h('div', { class: 'gd-cot' }, cot.tt, cot.lg, cot.td, cot.bt, cot.ct, cot.kh, cot.sl));
   const theoDoi = new ResizeObserver(() => ve());
   theoDoi.observe(khungVe);
   el.luuNgay = () => luuPhien.ngay();
