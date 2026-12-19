@@ -5,12 +5,16 @@ import * as ngang from './bai-2ct.js';
 import * as doc from './bai-2ct-nhiet.js';
 import * as ba from './bai-3ct.js';
 import * as hai from './bai-3ct-hai.js';
+import * as qd from './bai-quy-doi.js';
 import { KHOA_NUOC } from './vung.js';
+import { tenDayDu } from './nam-buoc.js';
+import { KY_CUOI } from './bai-chung.js';
 
 /**
  * Ô nhập dùng chung. loai: 'luong' (khối lượng, theo đơn vị đang chọn), 'phan' (% khối lượng), 'nhiet' (°C),
- * 'ran' (chọn chất rắn, danh sách lấy từ chon của dạng), 'lop' (chọn một nhiệt độ của giản đồ 3 cấu tử), 'chat' (chọn A, B hoặc nước).
- * tuy: được để trống. {muoi} được thay bằng tên muối (muối A), {B} bằng tên muối thứ hai.
+ * 'ran' (chọn chất rắn, danh sách lấy từ chon của dạng), 'lop' (chọn một nhiệt độ của giản đồ 3 cấu tử), 'chat' (chọn A, B hoặc nước),
+ * 'chon' (chọn một mục trong danh sách chon[k] của dạng), 'chu' (tên điểm, gõ tự do).
+ * tuy: được để trống (dạng có thể cho thêm ô để trống được bằng tuy: [ô]). {muoi} được thay bằng tên muối (muối A), {B} bằng tên muối thứ hai.
  */
 export const O = {
   m: { nhan: 'Khối lượng cả hệ', loai: 'luong' },
@@ -33,7 +37,46 @@ export const O = {
   m3: { nhan: 'Lượng phần 3 (để trống nếu chỉ trộn hai phần)', loai: 'luong', tuy: true },
   a3: { nhan: '% {muoi} của phần 3', loai: 'phan', tuy: true },
   b3: { nhan: '% {B} của phần 3', loai: 'phan', tuy: true },
+  tenDe: { nhan: 'Tên chỗ dừng trong đề (để trống được)', loai: 'chu', tuy: true, macDinh: '' },
+  aDe: { nhan: '% {muoi} của chỗ dừng đề cho (để trống: app tự tìm)', loai: 'phan', tuy: true },
+  bDe: { nhan: '% {B} của chỗ dừng đề cho (để trống: app tự tìm)', loai: 'phan', tuy: true },
+  tenP: { nhan: `Tên điểm cuối (để trống: ${KY_CUOI})`, loai: 'chu', tuy: true, macDinh: KY_CUOI },
+  aP: { nhan: '% {muoi} của điểm cuối', loai: 'phan' },
+  bP: { nhan: '% {B} của điểm cuối', loai: 'phan' },
+  tP: { nhan: 'Nhiệt độ hệ cuối, °C (để trống: như hệ đầu)', loai: 'nhiet', tuy: true },
+  ranThu: { nhan: 'Chất rắn cần thu nhiều nhất', loai: 'ran' },
+  biet: { nhan: 'Đề cho lượng của', loai: 'chon' },
+  cach: { nhan: 'Cách tìm', loai: 'chon' },
+  muoi: { nhan: 'Muối', loai: 'chon' },
+  xW: { nhan: '% nước trong tinh thể', loai: 'phan' },
+  aL: { nhan: '% {muoi} của dung dịch bão hòa L', loai: 'phan' },
+  bL: { nhan: '% {B} của dung dịch bão hòa L', loai: 'phan' },
+  aR: { nhan: '% {muoi} của bã ướt R', loai: 'phan' },
+  bR: { nhan: '% {B} của bã ướt R', loai: 'phan' },
+  aL2: { nhan: '% {muoi} của dung dịch L₂ (cặp thứ hai, để trống được)', loai: 'phan', tuy: true },
+  bL2: { nhan: '% {B} của dung dịch L₂', loai: 'phan', tuy: true },
+  aR2: { nhan: '% {muoi} của bã ướt R₂', loai: 'phan', tuy: true },
+  bR2: { nhan: '% {B} của bã ướt R₂', loai: 'phan', tuy: true },
+  mBa: { nhan: 'Lượng bã ướt (để trống: 100)', loai: 'luong', tuy: true },
 };
+
+/** Tên điểm người dùng gõ: chỉ giữ chữ, số, dấu phẩy trên; số cuối viết thành chỉ số dưới (A4 → A₄). Chỉ có số thì thêm M (4 → M₄). */
+export function tenDiem(chu, macDinh = 'P') {
+  let s = String(chu ?? '').normalize('NFC').replace(/[^\p{L}\p{N}'’′]/gu, '').slice(0, 6);
+  if (/^\d+$/.test(s)) s = `M${s}`;
+  s = s.replace(/\d+$/, (d) => d.replace(/\d/g, (x) => '₀₁₂₃₄₅₆₇₈₉'[x])).replace(/['’]/g, '′');
+  return s || macDinh;
+}
+
+/** Ô nhập của dạng d khi các ô đang có giá trị de (dạng có nhiều cách thì ô tùy theo cách đã chọn). */
+export const oCua = (d, de = {}) => (typeof d.o === 'function' ? d.o(de) : d.o || []);
+
+/** Danh sách chọn của ô k ở dạng d, bối cảnh c: [[giá trị, chữ hiện ra]]. */
+export function luaChonO(d, k, c) {
+  const nguon = typeof d.chon === 'function' ? (k === 'ran' ? d.chon : null) : d.chon?.[k];
+  const ds = typeof nguon === 'function' ? nguon(c) : nguon || [];
+  return ds.map((x) => (Array.isArray(x) ? x : [x.khoa, x.ten]));
+}
 
 /** Thao tác, điều kiện dừng, đại lượng cần tìm: [mã, chữ hiện ra]. */
 export const THAO_TAC = [['doc', 'Không thao tác (đọc giản đồ)'], ['bay-hoi', 'Bay hơi đẳng nhiệt'], ['them-nuoc', 'Thêm nước'], ['them-muoi', 'Thêm muối'],
@@ -51,6 +94,8 @@ const chu = (ds, v) => ds.find(([k]) => k === v)?.[1] || '';
 export const NHOM = ['Đọc giản đồ', 'Bay hơi đẳng nhiệt', 'Thêm nước', 'Thêm muối', 'Trộn', 'Đổi nhiệt độ', 'Thao tác và quy đổi', 'Quy trình'];
 
 const ran2 = (c) => ngang.chatRan2(c.lop);
+/** Chất rắn có trong bảng 2 cấu tử (không kể nước đá), để chọn chất cần thu. */
+const ranCo2 = (c) => ran2(c).filter((x) => c.ran.has(x.khoa));
 const muoiRan = (c) => [...c.ran.keys()].filter((k) => k !== KHOA_NUOC).map((khoa) => ({ khoa, ten: c.goi(khoa) }));
 const laKep = (r) => !r.tp.A.laKhong() && !r.tp.B.laKhong();
 const muoiKep = (c) => muoiRan(c).filter((x) => laKep(c.ran.get(x.khoa)));
@@ -58,6 +103,12 @@ const muoiKep = (c) => muoiRan(c).filter((x) => laKep(c.ran.get(x.khoa)));
 const muoiDon = (c) => {
   const [l1, l2] = c.du.lop;
   return muoiRan(c).filter((x) => !laKep(c.ran.get(x.khoa)) && (!l2 || (l1.ran.has(x.khoa) && l2.ran.has(x.khoa))));
+};
+
+/** Muối chỉ chứa một trong hai muối, có ở nhiệt độ kết tinh (nhiệt độ còn lại, khác nhiệt độ hòa tan đang chọn). */
+const muoiKetTinh = (c) => {
+  const l2 = c.du.lop.length > 1 ? c.du.lop[1 - c.i] : c.lop;
+  return [...l2.ran].filter(([k, r]) => k !== KHOA_NUOC && !laKep(r)).map(([khoa]) => ({ khoa, ten: tenDayDu(l2, khoa) }));
 };
 
 const MOT_MUOI = 'Hệ 2 cấu tử chỉ có một muối';
@@ -74,13 +125,14 @@ export const DANH_MUC = [
   { so: 1, id: 'trang-thai', ten: 'Trạng thái và lượng từng pha của điểm hệ', nhom: 0, tac: 'doc', dung: ['khong'], tim: ['pha'],
     hai: { o: o2, giai: ngang.trangThaiDiem2 }, ba: { o: o3, giai: ba.trangThai3 } },
   { so: 2, id: 'bay-hoi-bao-hoa', ten: 'Bay hơi tới khi vừa bão hòa', nhom: 1, tac: 'bay-hoi', dung: ['bao-hoa'], tim: ['nuoc', 'pha'],
-    hai: { o: o2, giai: ngang.bayHoiBaoHoa }, ba: { o: o3, giai: ba.bayHoiBaoHoa3 } },
+    hai: { o: [...o2, 'tenDe', 'aDe'], giai: ngang.bayHoiBaoHoa }, ba: { o: [...o3, 'tenDe', 'aDe', 'bDe'], giai: ba.bayHoiBaoHoa3 } },
   { so: 3, id: 'bay-hoi-phan-tram', ten: 'Bay hơi tới khi cả hệ có % cho trước', nhom: 1, tac: 'bay-hoi', dung: ['phan-tram'], tim: ['nuoc', 'pha'],
     hai: { o: [...o2, 'x'], giai: ngang.bayHoiDen }, ba: { o: [...o3, 'k', 'x'], nhan: { x: '% cả hệ cần đạt' }, giai: ba.bayHoiDen3 } },
   { so: 4, id: 'bay-hoi-muoi-hai', ten: 'Bay hơi tới khi muối thứ hai bắt đầu kết tinh', nhom: 1, tac: 'bay-hoi', dung: ['muoi-hai'], tim: ['nuoc', 'pha'],
     hai: { khong: `${MOT_MUOI}: bay hơi đẳng nhiệt chỉ có một chất rắn kết tinh (muối hoặc muối ngậm nước của nó), không có muối thứ hai.` },
-    ba: { o: o3, giai: ba.bayHoiMuoiHai3 } },
-  { so: 5, id: 'bay-hoi-diem', ten: 'Bay hơi tới điểm cho trước', nhom: 1, tac: 'bay-hoi', dung: ['diem'], tim: ['nuoc', 'pha'], hai: { sau: 2 }, ba: { sau: 2 } },
+    ba: { o: [...o3, 'tenDe', 'aDe', 'bDe'], giai: ba.bayHoiMuoiHai3 } },
+  { so: 5, id: 'bay-hoi-diem', ten: 'Bay hơi tới điểm cho trước', nhom: 1, tac: 'bay-hoi', dung: ['diem'], tim: ['nuoc', 'pha'],
+    hai: { o: [...o2, 'tenP', 'aP'], giai: ngang.bayHoiDiem }, ba: { o: [...o3, 'tenP', 'aP', 'bP'], giai: ba.bayHoiDiem3 } },
   { so: 6, id: 'bay-hoi-can', ten: 'Bay hơi tới khi cạn', nhom: 1, tac: 'bay-hoi', dung: ['can'], tim: ['nuoc', 'pha'],
     hai: { o: o2, giai: ngang.bayHoiCan }, ba: { o: o3, giai: ba.bayHoiCan3 } },
   { so: 7, id: 'bay-hoi-sach', ten: 'Bay hơi để thu nhiều nhất một muối sạch', nhom: 1, tac: 'bay-hoi', dung: ['nhieu-nhat'], tim: ['nuoc', 'muoi'],
@@ -97,9 +149,11 @@ export const DANH_MUC = [
     hai: { o: [...o2, 'ran'], nhan: { ran: 'Chất rắn thêm vào' }, chon: ran2, giai: ngang.themMuoi },
     ba: { o: [...o3, 'ran'], nhan: { ran: 'Chất rắn thêm vào' }, chon: ba.chatRan3, giai: ba.themMuoi3 } },
   { so: 12, id: 'them-muoi-nhieu-nhat', ten: 'Thêm muối để thu nhiều muối hoặc muối ngậm nước nhất', nhom: 3, tac: 'them-muoi', dung: ['nhieu-nhat', 'can'], tim: ['muoi', 'pha'],
-    hai: { sau: 2 }, ba: { sau: 2 } },
+    hai: { o: [...o2, 'ran', 'ranThu'], nhan: { ran: 'Chất rắn thêm vào' }, chon: { ran: ran2, ranThu: ranCo2 }, giai: ngang.themMuoiNhieu },
+    ba: { o: [...o3, 'ran', 'ranThu'], nhan: { ran: 'Chất rắn thêm vào' }, chon: { ran: ba.chatRan3, ranThu: muoiRan }, giai: ba.themMuoiNhieu3 } },
   { so: 13, id: 'muoi-hoa', ten: 'Muối hóa: thêm muối này để muối kia kết tinh', nhom: 3, tac: 'them-muoi', dung: ['muoi-hai'], tim: ['muoi', 'pha'],
-    hai: { khong: `Muối hóa cần hai muối chung ion: thêm muối này để đẩy muối kia ra khỏi dung dịch. ${MOT_MUOI}.` }, ba: { sau: 2 } },
+    hai: { khong: `Muối hóa cần hai muối chung ion: thêm muối này để đẩy muối kia ra khỏi dung dịch. ${MOT_MUOI}.` },
+    ba: { o: [...o3, 'ran'], nhan: { ran: 'Muối đem thêm vào' }, chon: ba.chatRan3, giai: ba.muoiHoa3 } },
   { so: 14, id: 'tron', ten: 'Trộn hai hoặc ba phần', nhom: 4, tac: 'tron', dung: ['theo-de'], tim: ['pha'],
     hai: { o: ['m1', 'a1', 'm2', 'a2', 'm3', 'a3', 't'], nhan: { t: 'Nhiệt độ sau khi trộn, °C' }, giai: ngang.tron2 },
     ba: { o: ['lop', 'm1', 'a1', 'b1', 'm2', 'a2', 'b2', 'm3', 'a3', 'b3'], nhan: { lop: 'Nhiệt độ sau khi trộn' }, giai: ba.tron3 } },
@@ -113,16 +167,26 @@ export const DANH_MUC = [
   { so: 18, id: 'nhiet-do-thu-luong', ten: 'Tìm nhiệt độ để thu được lượng tinh thể cho trước', nhom: 5, tac: 'doi-nhiet', dung: ['luong-ran'], tim: ['nhiet'],
     hai: { o: ['m', 'a', 't', 'mS'], nhan: { t: 'Nhiệt độ đang có, °C' }, giai: doc.nhietDoThuLuong }, ba: { khong: NHIET_3 } },
   { so: 19, id: 'diem-chuyen', ten: 'Muối ngậm nước tới điểm chuyển, muối kép gặp nước', nhom: 6, tac: 'dun-chuyen', dung: ['chuyen'], tim: ['pha'],
-    hai: { ten: 'Đun muối ngậm nước tới điểm chuyển', sau: 2 },
+    hai: { ten: 'Đun muối ngậm nước tới điểm chuyển', o: ['ran', 'm', 't'], tuy: ['t'], chon: doc.hydrat2, giai: doc.dunChuyen2,
+      nhan: { ran: 'Muối ngậm nước', m: 'Lượng muối ngậm nước', t: 'Nhiệt độ ban đầu, °C (để trống: chỉ xét ở điểm chuyển)' } },
     ba: { ten: 'Muối kép gặp nước: bền hay bị phân hủy', tac: 'them-nuoc', tim: ['nuoc', 'pha'],
       o: ['lop', 'ran', 'm'], nhan: { ran: 'Muối kép', m: 'Lượng muối kép' }, chon: muoiKep, giai: ba.muoiKep3 } },
-  { so: 20, id: 'dau-cuoi', ten: 'Từ hệ đầu tới hệ cuối: cần thao tác nào', nhom: 6, tac: 'tim-thao-tac', dung: ['diem'], tim: ['thao-tac'], hai: { sau: 2 }, ba: { sau: 2 } },
-  { so: 21, id: 'quy-doi', ten: 'Quy đổi muối ngậm nước và muối khan', nhom: 6, tac: 'quy-doi', dung: ['khong'], tim: ['quy-doi'], hai: { sau: 2 }, ba: { sau: 2 } },
-  { so: 22, id: 'cong-thuc', ten: 'Tìm công thức muối ngậm nước', nhom: 6, tac: 'quy-doi', dung: ['khong'], tim: ['cong-thuc'], hai: { sau: 2 }, ba: { sau: 2 } },
+  { so: 20, id: 'dau-cuoi', ten: 'Từ hệ đầu tới hệ cuối: cần thao tác nào', nhom: 6, tac: 'tim-thao-tac', dung: ['diem'], tim: ['thao-tac'],
+    hai: { o: ['m', 'a', 't', 'tenP', 'aP', 'tP'], nhan: { t: 'Nhiệt độ hệ đầu, °C' }, giai: doc.dauCuoi2 },
+    ba: { o: ['lop', 'm', 'a', 'b', 'tenP', 'aP', 'bP'], giai: ba.dauCuoi3 } },
+  { so: 21, id: 'quy-doi', ten: 'Quy đổi muối ngậm nước và muối khan', nhom: 6, tac: 'quy-doi', dung: ['khong'], tim: ['quy-doi'],
+    hai: { o: ['ran', 'biet', 'm'], nhan: { ran: 'Muối ngậm nước', m: 'Lượng đề cho' }, chon: { ran: qd.ranQuyDoi, biet: qd.bietQuyDoi }, giai: qd.quyDoi },
+    ba: { o: ['ran', 'biet', 'm'], nhan: { ran: 'Muối ngậm nước hoặc muối kép', m: 'Lượng đề cho' }, chon: { ran: qd.ranQuyDoi, biet: qd.bietQuyDoi }, giai: qd.quyDoi } },
+  { so: 22, id: 'cong-thuc', ten: 'Tìm công thức muối ngậm nước', nhom: 6, tac: 'quy-doi', dung: ['khong'], tim: ['cong-thuc'],
+    hai: { o: ['xW'], giai: qd.congThuc2 },
+    ba: { o: (de) => (de.cach === 'ba-uot' ? ['cach', 'lop', 'aL', 'bL', 'aR', 'bR', 'aL2', 'bL2', 'aR2', 'bR2', 'muoi', 'mBa'] : ['cach', 'muoi', 'xW']),
+      nhan: { muoi: 'Tinh thể là muối ngậm nước của' }, chon: { cach: qd.CACH_CONG_THUC, muoi: qd.muoiChon }, giai: qd.congThuc3 } },
   { so: 23, id: 'ket-tinh-lai', ten: 'Kết tinh lại và tính hiệu suất', nhom: 7, tac: 'quy-trinh', dung: ['theo-de'], tim: ['hieu-suat'],
     hai: { o: ['ran', 'm', 'nuoc', 't', 't2'], chon: ran2, giai: doc.ketTinhLai,
       nhan: { ran: 'Chất rắn đem kết tinh lại', m: 'Lượng chất rắn đó', t: 'Nhiệt độ hòa tan T₁, °C', t2: 'Nhiệt độ kết tinh T₂, °C' } },
-    ba: { sau: 2 } },
+    ba: { o: ['lop', 'm', 'a', 'b', 'ran', 'nuoc'], haiNhiet: true, chon: muoiKetTinh, giai: hai.ketTinhLai3,
+      nhan: { lop: 'Nhiệt độ hòa tan (kết tinh ở nhiệt độ còn lại)', m: 'Lượng muối thô', a: '% {muoi} trong muối thô', b: '% {B} trong muối thô', ran: 'Muối cần thu',
+        nuoc: 'Lượng nước hòa tan (để trống: vừa đủ để tan hết)' } } },
   { so: 24, id: 'so-sanh', ten: 'So sánh các phương án', nhom: 7, tac: 'quy-trinh', dung: ['theo-de'], tim: ['phuong-an'], hai: { sau: 3 }, ba: { sau: 3 } },
   { so: 25, id: 'chu-trinh', ten: 'Chu trình tách hai muối bằng hai nhiệt độ', nhom: 7, tac: 'quy-trinh', dung: ['theo-de'], tim: ['muoi', 'nuoc'],
     hai: { khong: `${MOT_MUOI}, không có hai muối để tách.` },

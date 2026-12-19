@@ -11,7 +11,7 @@ import { KHOA_NUOC } from './vung.js';
 import { baoHoaKe, phaTai, tanTai } from './vung-2ct.js';
 import { diTheo } from './duong-2ct.js';
 import { dsPha2, loaiBaPha, tenBaPha, trangThai2, TT } from './mo-ta-2ct.js';
-import { coLong, coMuoiRan, hoaDau, kyM, ranCuaTh, sai, taoSo } from './bai-chung.js';
+import { coLong, coMuoiRan, hoaDau, KY_CUOI, kyM, ranCuaTh, sai, taoSo } from './bai-chung.js';
 import { tenDayDu } from './nam-buoc.js';
 import { giuNhiet, moTaDiem, tronPhan } from './bai-giu-nhiet.js';
 
@@ -278,7 +278,11 @@ export function chatRan2(lop) {
 
 const giu = (c, de, rieng) => giuNhiet(ht2(c, de.t), { m: de.m, M0: tpA(de.a), tim: de.tim, ...rieng });
 export const trangThaiDiem2 = (c, de) => moTaDiem(ht2(c, de.t), { m: de.m, M0: tpA(de.a) });
-export const bayHoiBaoHoa = (c, de) => giu(c, de, { tac: 'bay-hoi', dung: 'bao-hoa' });
+/** Bay hơi tới khi vừa bão hòa; đề có thể đặt tên chỗ dừng (tenDe) và cho % của nó (aDe) để app so với bảng. */
+export const bayHoiBaoHoa = (c, de) => giu(c, de, { tac: 'bay-hoi', dung: 'bao-hoa',
+  diemDe: de.tenDe || de.aDe != null ? { ky: de.tenDe || 'P', tp: de.aDe != null ? tpA(de.aDe) : null } : null });
+/** Bay hơi tới điểm đề cho (cùng nhiệt độ, chỉ cần % muối). */
+export const bayHoiDiem = (c, de) => giu(c, de, { tac: 'bay-hoi', dung: 'diem', dk: { ky: de.tenP || KY_CUOI, tp: tpA(de.aP) } });
 export const bayHoiDen = (c, de) => giu(c, de, { tac: 'bay-hoi', dung: 'phan-tram', dk: { k: 'A', x: de.x } });
 export const bayHoiCan = (c, de) => giu(c, de, { tac: 'bay-hoi', dung: 'can' });
 export const phaLoangTanHet = (c, de) => giu(c, de, { tac: 'them-nuoc', dung: 'tan-het' });
@@ -290,6 +294,15 @@ export function themMuoi(c, de) {
   if (!X) return sai('Chưa chọn chất rắn đem thêm vào.');
   if (X.x.soVoi(de.a) <= 0) return sai(`${X.ten} chỉ có ${c.so.viet(X.x)} % ${c.muoi}, không đặc hơn hệ đang có (${c.so.gon(de.a)} %), thêm vào chỉ làm hệ loãng đi.`);
   return giu(c, de, { tac: 'them-muoi', X: { tp: tpA(X.x), goi: X.goi, khoa: X.khoa }, dung: 'bao-hoa' });
+}
+
+/** Thêm một chất rắn để thu nhiều nhất một chất rắn (vd thêm muối khan để thu nhiều muối ngậm nước nhất). */
+export function themMuoiNhieu(c, de) {
+  const X = chatRan2(c.lop).find((d) => d.khoa === de.ran);
+  if (!X) return sai('Chưa chọn chất rắn đem thêm vào.');
+  if (!c.ran.has(de.ranThu)) return sai('Chưa chọn chất rắn cần thu.');
+  if (X.x.soVoi(de.a) <= 0) return sai(`${X.ten} chỉ có ${c.so.viet(X.x)} % ${c.muoi}, không đặc hơn hệ đang có (${c.so.gon(de.a)} %), thêm vào chỉ làm hệ loãng đi.`);
+  return giu(c, de, { tac: 'them-muoi', X: { tp: tpA(X.x), goi: X.goi, khoa: X.khoa }, dung: 'nhieu-nhat', dk: { thu: de.ranThu } });
 }
 
 /** Trộn hai hoặc ba phần (dung dịch hoặc hỗn hợp), đề cho nhiệt độ sau khi trộn. */

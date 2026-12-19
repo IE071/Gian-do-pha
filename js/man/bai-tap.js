@@ -7,7 +7,7 @@ import { vietGon } from '../tinh/don-bay.js';
 import { KHOI_LUONG } from '../tinh/don-vi.js';
 import { docSo, vietNguyen } from '../tinh/lam-tron.js';
 import { PhanSo } from '../tinh/phan-so.js';
-import { DUNG, NHOM, O, THAO_TAC, TIM, boiCanh, danhMuc, doiBo, ghep, lyDoKhong, timDang } from '../tinh/dang-bai.js';
+import { DUNG, NHOM, O, THAO_TAC, TIM, boiCanh, danhMuc, doiBo, ghep, luaChonO, lyDoKhong, oCua, tenDiem, timDang } from '../tinh/dang-bai.js';
 import { bangBuoc, bangKetQua, dsBuoc, hinhDonBay } from './loi-giai.js';
 
 const tenDv = (bai) => KHOI_LUONG[bai?.dv]?.ten || 'g';
@@ -41,6 +41,9 @@ export function chonDang(bai, id, g, laHai) {
   return { dang: d?.id || id, tac: d?.tac, dung: d?.dung[0], tim: d?.tim[0], de, dv: bai?.dv || g.tongLuong?.dv || 'g', mo: false };
 }
 
+/** Ô k của dạng d có được để trống không. */
+const choTrong = (d, k) => !!O[k].tuy || !!d.tuy?.includes(k);
+
 /** Đọc ô nhập rồi giải. Trả về { kq } (kết quả của dạng bài) hoặc { loi: [câu] } khi ô nhập chưa đúng. */
 export function giaiBai({ du, laHai }, bai, { n, cach }) {
   const d = bai?.dang ? timDang(laHai, bai.dang) : null;
@@ -49,25 +52,30 @@ export function giaiBai({ du, laHai }, bai, { n, cach }) {
   const dv = tenDv(bai);
   const de = { tim: d.tim.includes(bai.tim) ? bai.tim : d.tim[0] };
   const loi = [];
-  for (const k of d.o) {
+  const c = boiCanh(du, laHai, { n, cach, dv }, Number(bai.de?.lop) || 0);
+  for (const k of oCua(d, bai.de)) {
     const o = O[k];
     const chu = String(bai.de?.[k] ?? '').trim();
     const ten = nhanO(d, k, du.chat, dv);
     if (o.loai === 'lop') de[k] = Number(chu) || 0;
     else if (o.loai === 'chat') de[k] = ['A', 'B', 'W'].includes(chu) ? chu : 'W';
-    else if (o.loai === 'ran') {
+    else if (o.loai === 'chu') de[k] = tenDiem(chu, o.macDinh);
+    else if (o.loai === 'chon') {
+      const ds = luaChonO(d, k, c);
+      de[k] = ds.some(([v]) => v === chu) ? chu : ds[0]?.[0];
+    } else if (o.loai === 'ran') {
       if (chu) de[k] = chu;
       else loi.push(`Chưa chọn ô "${ten}".`);
     } else {
       const x = docSo(chu);
       if (x.trong) {
-        if (!o.tuy) loi.push(`Chưa nhập ô "${ten}".`);
+        if (!choTrong(d, k)) loi.push(`Chưa nhập ô "${ten}".`);
       } else if (x.loi) loi.push(`Ô "${ten}": ${x.loi}`);
       else de[k] = PhanSo.tao(x.giaTri);
     }
   }
   if (loi.length) return { loi };
-  return { kq: d.giai(boiCanh(du, laHai, { n, cach, dv }, de.lop ?? 0), de) };
+  return { kq: d.giai(c, de) };
 }
 
 /** Phần vẽ lên giản đồ: { duong, donBay, mocA, mocT } (hai mốc trục chỉ dùng cho hệ 2 cấu tử). null nếu bài không có hình. */
@@ -166,23 +174,26 @@ export function khoiBaiTap({ du, laHai, g, bai, ketQua, chonDB, n, cach, mo, khi
     if (veLai) khiDoi(bai, false);
     else khiNhap();
   };
-  const o = d.o.map((k) => {
-    const { loai, tuy } = O[k];
+  const dsO = oCua(d, bai.de);
+  const o = dsO.map((k) => {
+    const { loai } = O[k];
+    const tuy = choTrong(d, k);
     const ten = nhanO(d, k, du.chat, dv);
     if (loai === 'lop') return oNhap(ten, luaChon(du.lop.map((l, i) => [String(i), `${vietNguyen(l.nhietDo)} °C`]), String(lop), (v) => doi(k, v, true)));
     if (loai === 'chat') {
       if (!['A', 'B', 'W'].includes(bai.de[k])) bai.de[k] = 'W';
       return oNhap(ten, luaChon([['W', 'H₂O'], ['A', du.chat.A.ten], ['B', du.chat.B?.ten || '']], bai.de[k], (v) => doi(k, v)));
     }
-    if (loai === 'ran') {
-      const ds = (d.chon ? d.chon(c) : []).map((x) => [x.khoa, x.ten]);
+    if (loai === 'ran' || loai === 'chon') {
+      const ds = luaChonO(d, k, c);
       if (!ds.some(([v]) => v === bai.de[k])) bai.de[k] = ds[0]?.[0] || '';
-      return oNhap(ten, ds.length ? luaChon(ds, bai.de[k], (v) => doi(k, v)) : h('span', { class: 'phu' }, 'Bảng chưa có chất rắn hợp với dạng này'));
+      // Đổi cách tìm thì các ô nhập đổi theo, nên vẽ lại khối.
+      return oNhap(ten, ds.length ? luaChon(ds, bai.de[k], (v) => doi(k, v, loai === 'chon')) : h('span', { class: 'phu' }, 'Bảng chưa có chất rắn hợp với dạng này'));
     }
-    return oNhap(ten, h('input', { type: 'text', inputmode: loai === 'nhiet' ? 'text' : 'decimal', autocomplete: 'off', value: bai.de[k] ?? '', 'aria-label': ten,
-      placeholder: tuy ? 'để trống được' : '', oninput: (e) => doi(k, e.target.value) }));
+    return oNhap(ten, h('input', { type: 'text', inputmode: loai === 'nhiet' || loai === 'chu' ? 'text' : 'decimal', autocomplete: 'off', value: bai.de[k] ?? '', 'aria-label': ten,
+      placeholder: tuy ? (loai === 'chu' ? `để trống: ${O[k].macDinh}` : 'để trống được') : '', oninput: (e) => doi(k, e.target.value) }));
   });
-  const coLuong = d.o.some((k) => O[k].loai === 'luong');
+  const coLuong = dsO.some((k) => O[k].loai === 'luong');
   const canHai = d.haiNhiet && (!Array.isArray(du.lop) || du.lop.length < 2);
   const form = h('form', { class: 'ds', onsubmit: (e) => { e.preventDefault(); khiDoi({ ...bai, mo: true }, true); } },
     h('div', { class: 'bai-luoi' }, o,

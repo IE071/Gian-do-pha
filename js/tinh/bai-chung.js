@@ -33,5 +33,7 @@ export const coLong = (th) => th.pha.some((p) => p.loai === 'L');
 export const soMuoi = (th) => ranCuaTh(th).filter((k) => k !== NUOC_DA).length;
 export const coMuoiRan = (th) => soMuoi(th) > 0;
 export const kyM = (i) => `M${chiSo(i)}`;
+/** Tên mặc định của điểm cuối khi đề không đặt tên (không dùng P, E, K vì giản đồ đã dùng cho điểm chuyển, điểm eutecti, điểm gộp hai chất rắn). */
+export const KY_CUOI = 'M′';
 /** Bài không làm được: { khongDuoc: [lý do] }, không ép ra số. */
 export const sai = (...ly) => ({ khongDuoc: ly.filter(Boolean) });

@@ -4,14 +4,15 @@ import { PhanSo } from './phan-so.js';
 import { vietNguyen } from './lam-tron.js';
 import { phaTai3 } from './pha-3ct.js';
 import { KHOA_NUOC } from './vung.js';
-import { chiSo } from './bai-chung.js';
+import { chiSo, coLong, soMuoi } from './bai-chung.js';
 import { kiemLuong } from './bai-2ct.js';
 import { kiemCheo } from './kiem-cheo.js';
 import { cauPha, gop, goiPha, namBuoc, phanDonBay, vietCacPha } from './nam-buoc.js';
 import { tp3 } from './duong-3ct.js';
-import { donBay3, giao3, keLuong3, khongCoSo3, kiemTp3, moTaTh3, NUOC3, taoBoi3, TT3, viTri3, vietTp } from './bai-3ct.js';
+import { donBay3, giao3, keLuong3, khongCoSo3, kiemTp3, moTaTh3, NUOC3, suKien3, taoBoi3, TT3, viTri3, vietTp } from './bai-3ct.js';
 
 const KHONG = PhanSo.KHONG;
+const TRAM = PhanSo.TRAM;
 const CAN_HAI = 'Dạng này cần hai nhiệt độ: chọn thêm bảng nhiệt độ thứ hai cho giản đồ (phần chồng hai nhiệt độ) rồi giải lại.';
 const ranTrong = (x) => (x?.kq?.pha || []).filter((p) => p.loai === 'R');
 const goiRan = (cs, k) => cs.find((x) => x.ran.has(k))?.goi(k) || '';
@@ -68,6 +69,123 @@ export function doiNhietDo3(c, { m, a, b }) {
     kiemCheo: kiemCheo(c, cheoPha(c, x1, [{ m, tp: M }], `Ở ${c.T}`), cheoPha(c2, x2, [{ m, tp: M }], `Ở ${c2.T}`)),
     dienBien: null, hinh: { diem: [{ ky: 'M', tp: M, vai: 'cuoi' }], mui: [] },
     donBay: [x1, x2].filter((x) => x.kq),
+  };
+}
+
+/**
+ * Dạng 23, hệ 3 cấu tử: kết tinh lại. Hòa tan muối thô F (m, a, b) ở nhiệt độ của c, vừa đủ cho tan hết hoặc với lượng nước đề cho,
+ * rồi đưa dung dịch sang nhiệt độ còn lại: điểm hệ đứng yên, muối cần thu kết tinh. Tính lượng tinh thể, độ sạch, hiệu suất.
+ */
+export function ketTinhLai3(c, { m, a, b, ran, nuoc = null }) {
+  const c2 = c.du.lop.length > 1 ? taoBoi3(c.du, 1 - c.i, c.tuy) : null;
+  const { so, dv, ten } = c;
+  const { lam, viet, gon } = so;
+  const F = tp3(a, b);
+  const cs = [c, c2].filter(Boolean);
+  const S = ran && ran !== KHOA_NUOC ? cs.map((x) => x.ran.get(ran)).find(Boolean) : null;
+  const tenS = S ? goiRan(cs, ran) : 'muối cần thu';
+  const deBai = `Kết tinh lại ${gon(m)} ${dv} muối thô F (${vietTp(c, F, true)}) để thu ${tenS}: hòa tan F vào ${nuoc ? `${gon(nuoc)} ${dv} nước` : 'lượng nước vừa đủ để tan hết'} ở ${c.T}, rồi đưa dung dịch sang ${c2 ? c2.T : 'nhiệt độ thứ hai'}. Thu được bao nhiêu tinh thể, có sạch không, hiệu suất bao nhiêu?`;
+  if (!c2) return kd(deBai, CAN_HAI);
+  const loi = [kiemLuong(m, 'Lượng muối thô'), kiemTp3(c, a, b, 'Muối thô F'), nuoc && nuoc.soVoi(0) < 0 && 'Lượng nước không được âm.'].filter(Boolean);
+  if (loi.length) return kd(deBai, ...loi);
+  if (!S) return kd(deBai, 'Chưa chọn muối cần thu.');
+  const k = S.tp.A.laKhong() ? 'B' : 'A';
+  const j = k === 'A' ? 'B' : 'A';
+  if (F[k].laKhong()) return kd(deBai, `Muối thô không có ${ten[k]}.`);
+  const [thF] = phaTai3(c.dn, c.ran, F, c.saiSo);
+  if (!thF) return kd(deBai, khongCoSo3(c, 'Muối thô F'));
+  // Hòa tan ở nhiệt độ của c: điểm hệ đi từ F về đỉnh H₂O.
+  const { su, hetSo } = suKien3(c, F, NUOC3, 'Đường từ F tới đỉnh H₂O', 1, [NUOC3, F], 'M₁');
+  const tan = su.find((x) => soMuoi(x.sau) === 0 && coLong(x.sau));
+  const truocTan = tan ? su.slice(0, su.indexOf(tan)) : [];
+  const itNhat = thF.loai === 'L' ? KHONG : tan && lam(m.nhan(TRAM.tru(F.W)).chia(TRAM.tru(tan.tp.W)).tru(m));
+  let M1;
+  let mM1;
+  let mNuoc;
+  let hoaTan;
+  if (!nuoc) {
+    if (thF.loai !== 'L' && !tan) return kd(deBai, hetSo ? `Thêm nước vào F ở ${c.T} thì ra khỏi phần bảng có số liệu trước khi tan hết.` : `Ở ${c.T} thêm nước mãi mà F không tan hết theo bảng.`);
+    M1 = thF.loai === 'L' ? F : tan.tp;
+    mM1 = lam(m.nhan(TRAM.tru(F.W)).chia(TRAM.tru(M1.W)));
+    mNuoc = lam(mM1.tru(m));
+    hoaTan = thF.loai === 'L'
+      ? { giai: [`Ở ${c.T} F đã là dung dịch chưa bão hòa, không cần thêm nước: M₁ chính là F.`], phu: [] }
+      : { giai: [...(truocTan.length ? [`Thêm nước dần ở ${c.T}, trước khi tan hết điểm hệ lần lượt chạm: ${truocTan.map((x) => `${x.cat} (${x.ke})`).join('; ')}.`] : []),
+        `Dừng hòa tan ở M₁ (${vietTp(c, M1)}): điểm hệ chạm ${tan.cat}, ${tan.ke}. Thêm nước vừa đủ nghĩa là dừng ở đây.`],
+        phu: [{ ten: 'Cách tìm M₁', giai: tan.cach.giai, dong: tan.cach.dong }] };
+  } else {
+    mNuoc = nuoc;
+    mM1 = lam(m.cong(nuoc));
+    M1 = tp3(lam(m.nhan(F.A).chia(mM1)), lam(m.nhan(F.B).chia(mM1)));
+    const [th1] = phaTai3(c.dn, c.ran, M1, c.saiSo);
+    if (!th1) return kd(deBai, khongCoSo3(c, 'Dung dịch sau khi hòa tan'));
+    if (soMuoi(th1)) {
+      return kd(deBai, `Với ${gon(nuoc)} ${dv} nước, ở ${c.T} muối thô chưa tan hết (${moTaTh3(c, th1, true)}).`, itNhat && `Cần ít nhất ${viet(itNhat)} ${dv} nước.`);
+    }
+    hoaTan = { giai: [`M₁ (${vietTp(c, M1)}): ${moTaTh3(c, th1, true)} ở ${c.T}, muối thô đã tan hết.`], phu: [] };
+  }
+  // Kết tinh ở nhiệt độ kia: điểm hệ đứng yên ở M₁.
+  const [th2] = phaTai3(c2.dn, c2.ran, M1, c2.saiSo);
+  if (!th2) return kd(deBai, khongCoSo3(c2, 'Dung dịch M₁'));
+  const x2 = { ...donBay3(c2, th2, M1, mM1, `Ở ${c2.T}`), lop: c2.i };
+  const ranRa = (x2.kq?.pha || []).filter((p) => p.loai === 'R');
+  if (!ranRa.length && th2.pha.some((p) => p.loai === 'R')) return kd(deBai, `Ở ${c2.T} chưa chia được lượng từng pha.`);
+  if (!ranRa.length) {
+    return kd(deBai, `Ở ${c2.T} dung dịch M₁ ${th2.loai === 'L' ? 'chưa bão hòa' : 'vừa bão hòa'}: không có tinh thể nào kết tinh, hiệu suất 0 %.`,
+      'Phải dùng ít nước hơn lúc hòa tan, hoặc bay hơi bớt nước trước khi đổi nhiệt độ.');
+  }
+  const chiK = (p) => p.khoa !== KHOA_NUOC && p.tp[j].laKhong() && !p.tp[k].laKhong();
+  const thu = ranRa.filter(chiK);
+  const lan = ranRa.filter((p) => !chiK(p));
+  if (!thu.length) return kd(deBai, `Ở ${c2.T} M₁ kết tinh ra ${lan.map((p) => goiPha(c2, p)).join(' và ')} chứ không có ${tenS}: kết tinh lại theo cách này không thu được ${tenS}.`);
+  const muoiTinh = lam(thu.reduce((s, p) => s.cong(p.m.nhan(p.tp[k]).chia(100)), KHONG));
+  const muoiF = lam(m.nhan(F[k]).chia(100));
+  const H = lam(muoiTinh.nhan(100).chia(muoiF));
+  const tenThu = thu.map((p) => goiPha(c2, p)).join(' và ');
+  const sach = !lan.length;
+  // Lẫn muối kia: thêm nước lúc hòa tan tới Q (trên cạnh E – S của tam giác ba pha) thì tinh thể sạch.
+  let goiY = '';
+  const phuQ = [];
+  if (!sach && th2.e && thu.length === 1) {
+    const Sx = c2.ran.get(thu[0].khoa).tp;
+    const g = giao3(c2, ['Đường từ F tới đỉnh H₂O', NUOC3, F], [`Đường nối ${goiRan([c2], thu[0].khoa)} với điểm hai muối`, Sx, th2.e.tp], 'Q');
+    const Q = g?.tp;
+    if (Q && Q.W.soVoi(M1.W) > 0 && Q.W.soVoi(100) < 0) {
+      const wQ = lam(m.nhan(TRAM.tru(F.W)).chia(TRAM.tru(Q.W)).tru(m));
+      goiY = `Muốn tinh thể sạch thì lúc hòa tan dùng ít nhất ${viet(wQ)} ${dv} nước (tới Q, ${vietTp(c2, Q)}): khi đó ở ${c2.T} điểm hệ nằm trên ranh giới, chỉ ${tenThu} kết tinh.`;
+      phuQ.push({ ten: 'Cách tìm Q', giai: [`Q là chỗ đường từ F tới đỉnh H₂O cắt cạnh nối điểm tinh thể với điểm hai muối của tam giác ba pha ở ${c2.T}.`], dong: g.dong });
+    }
+  }
+  const khacMuon = thu.filter((p) => p.khoa !== ran).map((p) => goiPha(c2, p));
+  const ketQua = [...(khacMuon.length ? [`Lưu ý: ở ${c2.T} kết tinh ra ${khacMuon.join(' và ')} chứ không phải ${tenS}.`] : []),
+    `Hòa tan ${gon(m)} ${dv} muối thô vào ${viet(mNuoc)} ${dv} nước ở ${c.T} (M₁: ${vietTp(c, M1)}).`,
+    `Ở ${c2.T}: thu được ${thu.map((p) => `${viet(p.m)} ${dv} ${goiPha(c2, p)}`).join(' + ')}${sach ? ', tinh thể sạch' : `, nhưng lẫn ${lan.map((p) => `${viet(p.m)} ${dv} ${goiPha(c2, p)}`).join(' + ')}`}. Hiệu suất ${viet(H)} %.`,
+    ...(goiY ? [goiY] : [])];
+  const vtF = viTri3(c, F, 'F');
+  const vt2 = viTri3(c2, M1, 'M₁');
+  return {
+    de: deBai,
+    ketQua,
+    buoc: namBuoc(
+      { giai: [`F là muối thô, nặng ${gon(m)} ${dv}. Kết tinh lại: hòa tan F ở ${c.T}, rồi đưa dung dịch sang ${c2.T} để ${tenS} kết tinh. ${net(c.du)}`, ...vtF.giai], phu: vtF.phu },
+      { giai: [`Hòa tan: thêm nước thì ${ten.A} và ${ten.B} giữ nguyên tỉ lệ của F, điểm hệ đi trên đường thẳng từ F về đỉnh H₂O.`,
+        `Đổi nhiệt độ: không thêm bớt chất nên điểm hệ đứng yên ở M₁, chỉ có các đường bão hòa dời đi.`] },
+      { giai: [...hoaTan.giai, `Sang ${c2.T}, xét M₁ trên giản đồ ${c2.T}:`, ...vt2.giai.slice(1)], phu: [...hoaTan.phu, ...vt2.phu, ...phuQ] },
+      gop({ giai: [`Hòa tan: hai muối giữ nguyên (bảo toàn muối). ${mNuoc.laKhong() ? 'Không thêm nước.' : 'M₁ nằm giữa N (đỉnh H₂O) và F, đòn bẩy đo theo % H₂O:'}`],
+        dong: mNuoc.laKhong() || nuoc ? [`m_{M₁} = ${gon(m)} + ${gon(mNuoc)} = ${viet(mM1)} ${dv}`]
+          : [`m_{M₁} = m_{F} × {NF|NM₁} = ${gon(m)} × {100 − ${gon(F.W)}|100 − ${viet(M1.W)}} = ${viet(mM1)} ${dv}`, `Nước cần = ${viet(mM1)} − ${gon(m)} = ${viet(mNuoc)} ${dv}`] },
+      phanDonBay(c2, x2, `M₁ (${c2.T})`),
+      { giai: [`Hiệu suất tính theo ${ten[k]} khan: phần ${ten[k]} vào tinh thể so với ${ten[k]} trong muối thô.`],
+        dong: [`${ten[k]} trong tinh thể = ${thu.map((p) => `${viet(p.m)} × ${viet(p.tp[k])} %`).join(' + ')} = ${viet(muoiTinh)} ${dv}`,
+          `${ten[k]} trong muối thô = ${gon(m)} × ${gon(F[k])} % = ${viet(muoiF)} ${dv}`, `H = {${viet(muoiTinh)}|${viet(muoiF)}} × 100 = ${viet(H)} %`] }),
+      { giai: ketQua }),
+    kiemCheo: kiemCheo(c,
+      !mNuoc.laKhong() && { ten: `Lúc hòa tan ở ${c.T}`, an: [...(nuoc ? [] : [{ ky: 'W', ten: 'lượng nước cần', donBay: mNuoc }]), { ky: 'M₁', ten: 'lượng dung dịch M₁', donBay: mM1 }],
+        dong: [{ m, tp: F, vao: true }, nuoc ? { m: nuoc, tp: NUOC3, vao: true } : { ky: 'W', tp: NUOC3, vao: true }, { ky: 'M₁', tp: M1, vao: false }] },
+      cheoPha(c2, x2, [{ m: mM1, tp: M1 }], `Ở ${c2.T}`)),
+    dienBien: null,
+    hinh: { diem: [{ ky: 'F', tp: F, vai: 'dau' }, { ky: 'M₁', tp: M1, vai: 'cuoi' }], mui: M1 === F ? [] : [[0, 1]] },
+    donBay: [x2],
   };
 }
 

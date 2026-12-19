@@ -103,7 +103,7 @@ Vẽ và màn hình
 Test: số giả có dạng eutecti đơn giản, hydrat không bền kèm độ tan giảm theo nhiệt độ, hydrat bền; đòn bẩy 2 và 3 pha ở cả hai chế độ làm tròn.
 
 ## Việc kế tiếp
-- Chờ người dùng thử Phần 1 của giai đoạn 3b. Sau đó làm Phần 2 (các dạng mới, xem mục "Giai đoạn 3b").
+- Chờ người dùng thử Phần 2 của giai đoạn 3b. Sau đó làm Phần 3 (dạng 24, so sánh phương án), rồi Phần 4 (chế độ luyện).
 - Nhãn vùng quá hẹp nằm ngoài vùng, có dây dẫn; khi có đòn bẩy, nhãn có thể nằm trên đoạn đòn bẩy (chữ có viền trắng nên vẫn đọc được). Người dùng kéo nhãn được.
 
 ## Đang chờ người dùng (không bắt buộc)
@@ -132,7 +132,7 @@ Quyết định kỹ thuật thêm ở giai đoạn 3
 - Bảng trong lời giải: cột có chữ thì xuống dòng, cột số căn phải; bảng diễn biến giữ cột đủ rộng, màn hẹp thì vuốt ngang.
 - `cong-cu/chay-test.ps1` đôi khi báo "đang chạy" ở lần chạy ngay sau `dong-goi.ps1` (trình duyệt ẩn khởi động chậm); chạy lại là ra kết quả.
 
-## Giai đoạn 3b: làm lại dạng bài, thêm chế độ luyện (yêu cầu 19/12/2026, ĐÃ DUYỆT, PHẦN 1 XONG)
+## Giai đoạn 3b: làm lại dạng bài, thêm chế độ luyện (yêu cầu 19/12/2026, ĐÃ DUYỆT, PHẦN 1 VÀ 2 XONG)
 Yêu cầu (tóm từ tin người dùng)
 - Một bộ tên dạng bài chung cho 2 và 3 cấu tử, cùng thứ tự, cùng kiểu đề, cùng 5 bước lời giải. Dạng chỉ có ở một loại hệ vẫn hiện, ghi "chỉ có ở hệ 2/3 cấu tử" kèm lý do, không cho chọn.
 - Mỗi bài ghép từ: thao tác (bay hơi, thêm nước, thêm muối, trộn, đổi nhiệt độ, đun tới điểm chuyển) + điều kiện dừng (vừa bão hòa, cả hệ đạt % cho trước, muối thứ hai bắt đầu kết tinh, tới điểm cho trước, lượng tinh thể cho trước, tan hết, cạn, thu nhiều nhất) + cần tìm (lượng nước, lượng muối, trạng thái và lượng từng pha, nhiệt độ, thao tác cần dùng). Tổ hợp không làm được thì nói vì sao, không ép ra số.
@@ -178,10 +178,35 @@ Mặc định đã duyệt cùng kế hoạch
 - KNO3: (1)(6) bay hơi 70,24 kg; (2) bắt đầu kết tinh 56,19 °C, ở 15 °C dung dịch 63,09 kg (20,75 %) + KNO3 36,91 kg; (3) bay hơi 77,78 kg, dung dịch 6,78 + KNO3 15,45 kg; (4) thêm 133,33 kg nước (lúc đầu có 50,82 kg tinh thể); (5) thêm 79,49 kg nước.
 - NaCl 40 % 40 °C làm lạnh: lúc đầu NaCl rắn 18,14 kg; qua điểm chuyển 0,15 °C; −21,2 °C vừa chạm: E 56,74 + NaCl·2H2O 43,26 kg; đông đặc hết: nước đá 35,38 + NaCl·2H2O 64,62 kg. Dạng 16 với NaCl gặp điểm chuyển 0,15 °C trước eutecti.
 - NaCl–Na2SO4 hệ 1: 0 °C dung dịch 82,04 kg + mirabilit 17,96 kg; 25 °C chưa bão hòa, bay hơi 39,00 kg thì mirabilit kết tinh, 53,76 kg thì thenardit kết tinh; thêm 9,97 kg Na2SO4 khan thì vừa bão hòa, chất kết tinh là mirabilit.
-- Chưa làm: điểm 4 và "1 → 4" (dạng 20, phần 2, cần biết điểm 4); thêm Na2SO4 thu nhiều mirabilit nhất (dạng 12, phần 2); đun Glauber tới điểm chuyển (dạng 19 hệ 2 cấu tử, phần 2, thiếu số liệu Na2SO4–H2O); bài K2SO4 và muối kép (phần 2, thiếu số liệu); so sánh phương án (phần 3).
+- Lúc xong phần 1 còn chưa làm (phần 2 đã làm, xem "Phần 2 đã làm"; so sánh phương án để phần 3): điểm 4 và "1 → 4" (dạng 20, phần 2, cần biết điểm 4); thêm Na2SO4 thu nhiều mirabilit nhất (dạng 12, phần 2); đun Glauber tới điểm chuyển (dạng 19 hệ 2 cấu tử, phần 2, thiếu số liệu Na2SO4–H2O); bài K2SO4 và muối kép (phần 2, thiếu số liệu); so sánh phương án (phần 3).
 - Về số liệu người dùng: dòng "-15; 18,9 Nước đá" thiếu dấu ";"; bảng NaCl–H2O không có dòng "0; 0; Nước đá" (app không tự thêm, đường nước đá bắt đầu từ −5 °C).
 
 Quyết định thêm ở phần 1
 - Bay hơi để thu muối sạch mà đường đi qua đúng điểm bão hòa hai muối: báo không thu được muối sạch, không ra số.
 - Điểm phụ ở bước 1 hệ 3 cấu tử (tia từ đỉnh H₂O gặp đường bão hòa) gọi là B, không gọi M₁, để khỏi trùng tên với điểm của thao tác.
 - Điểm không có nước (nguyên liệu khô) mô tả là hỗn hợp muối khan trên cạnh hai muối.
+
+### Phần 2 đã làm (chờ người dùng thử)
+- 2 cấu tử làm được 19 dạng (thêm 5, 12, 19, 20, 21, 22), 3 cấu tử 21 dạng (thêm 5, 12, 13, 20, 21, 22, 23). Còn mờ: 24 (phần 3) và các dạng chỉ có ở loại hệ kia.
+- Dạng 5, bay hơi tới điểm cho trước: kiểm tra điểm có nằm trên đường bay hơi không; lệch ≤ 0,5 % thì coi là nằm trên và tính với điểm đúng trên đường, lệch hơn thì báo mâu thuẫn và tính với điểm cùng % nước trên đường (gọi A₄′, vẽ cả điểm đề cho); điểm nhiều nước hơn hệ đầu thì báo phải thêm nước. Phân loại chỗ dừng: trên cạnh hai chất rắn (hết dung dịch) hay trong tam giác ba pha (còn dung dịch ở điểm bất biến). Muối kép tan không tương hợp thì ghi đoạn muối đơn tan lại ở điểm bất biến, từ bao nhiêu còn bao nhiêu.
+- Dạng 2 có thêm ô chỗ dừng đề cho (tên và %): khớp thì ghi khớp, lệch thì báo và dùng điểm app tìm.
+- Dạng 12, thêm muối thu nhiều nhất: đáp số chính là nhiều nhất mà còn sạch, kèm nhiều nhất cả hệ nếu chấp nhận lẫn; có cách nhanh (chất không đổi chia cho % ở giao điểm). Giữa hai dòng số liệu app nối thẳng nên lượng chỉ đổi chiều tăng giảm ở các điểm dung dịch có đúng thành phần một dòng số liệu (G₁, G₂…); lời giải ghi lượng ở các điểm mốc.
+- Dạng 13, muối hóa: thêm muối này để muối kia kết tinh; báo khi thêm chính muối đang kết tinh hay khi không muối nào bị đẩy ra; ghi phần có sẵn và phần kết tinh thêm.
+- Dạng 19 hệ 2 cấu tử: đun muối ngậm nước tới điểm chuyển (từ nhiệt độ đề cho hoặc chỉ xét ở điểm chuyển), hai trường hợp vừa chạm và đã phân hủy xong; muối ngậm nước bền (nóng chảy tương hợp) thì nói không làm.
+- Dạng 20, từ hệ đầu tới hệ cuối. 3 cấu tử: cùng tỉ lệ hai muối thì chỉ bay hơi hoặc thêm nước; nằm trên đường tới một chất rắn thì thêm chất đó; còn lại thêm một muối khan rồi đổi lượng nước, qua điểm trung gian M₁ (chỉ là bước tính), kèm cách thêm cả hai muối không đổi nước; hệ cuối thiếu muối mà hệ đầu có thì nói không bỏ được. 2 cấu tử: bay hơi hoặc thêm nước rồi đổi nhiệt độ nếu cần; cách khác thêm chất rắn đặc hơn, chỉ gợi ý muối ngậm nước còn tồn tại ở nhiệt độ đó.
+- Dạng 21, quy đổi muối ngậm nước hay muối kép ↔ muối khan và nước kết tinh theo bộ nguyên tử khối đang chọn (thiếu nguyên tử khối thì báo).
+- Dạng 22, tìm công thức: từ % nước trong tinh thể (n gần số nguyên trong 0,2 hoặc nửa nguyên trong 0,1, không thì báo); 3 cấu tử thêm cách Schreinemakers: một cặp dung dịch bão hòa + bã ướt (cắt cạnh nước – muối đã chọn) hoặc hai cặp (giao hai đường); nói chất đó có trong bảng không và lượng tinh thể trong bã ướt.
+- Dạng 23 hệ 3 cấu tử, kết tinh lại: hòa tan ở nhiệt độ chọn (vừa đủ tan hết hoặc lượng nước đề cho), kết tinh ở nhiệt độ còn lại; sạch hay lẫn, hiệu suất theo muối khan; lẫn thì chỉ lượng nước tối thiểu lúc hòa tan để tinh thể sạch (điểm Q). Ô "Muối cần thu" lấy chất có ở nhiệt độ kết tinh.
+- Tên mặc định của điểm cuối đổi từ P thành M′ (P trùng nhãn điểm chuyển trên giản đồ 2 cấu tử).
+- Test: `test/bai-phan-2.test.js` (số liệu giả; test nào dùng số liệu người dùng thì ghi trong tên), thêm đề mẫu (2) của hệ NaCl–Na₂SO₄ vào `de-mau.test.js`. Tổng 297 đạt.
+
+Đề mẫu sau phần 2 (số liệu người dùng)
+- Hệ 1 ở 0 °C thêm Na₂SO₄ khan để thu nhiều mirabilit nhất: thêm 46,04 kg, được 126,55 kg mirabilit còn sạch (dung dịch ở E); chấp nhận lẫn halit thì thêm 57,06 kg, được 152,06 kg.
+- "1 → 4" chạy được với điểm 4 người dùng gõ. Đề mẫu chưa cho thành phần điểm 4, test dùng hai điểm tự chọn: (7,5; 15) chỉ cần bay hơi 33,33 kg nước; (10; 30) thêm 5,00 kg Na₂SO₄ khan và bay hơi 55,00 kg nước.
+- Còn thiếu số liệu: bảng Na₂SO₄–H₂O (đun Glauber tới điểm chuyển mới thử bằng số giả, và bằng NaCl·2H₂O trong bảng NaCl–H₂O của người dùng: 100 g → 48,31 g halit ở 0,15 °C); hệ có K₂SO₄ và muối kép (bay hơi tới A4, A2 mới thử bằng số giả KCl–MgCl₂ có cacnalit); thành phần điểm 4.
+
+Quyết định thêm ở phần 2
+- Lệch nhỏ tới mức làm tròn ra 0 thì coi như nằm đúng trên đường, không ghi chú.
+- Bay hơi dừng trong tam giác ba pha: kiểm tra chéo thêm điều kiện "cả hệ ở A₄ có x % H₂O" vì có 4 ẩn mà chỉ 3 phương trình cân bằng.
+- Điểm trung gian hai chặng gọi M₁, không gọi K vì K đã dùng cho điểm gộp hai chất rắn trong đòn bẩy ba pha.
+- Tìm công thức: muối dưới 0,5 % trong tinh thể coi là không có; tỉ lệ mol chia cho số mol nhỏ nhất.

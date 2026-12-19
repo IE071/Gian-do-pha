@@ -3,12 +3,17 @@ import { bang, dung } from './bo-chay.js';
 import { chuanGianDo, dungLop, dungLop2 } from '../js/du-lieu/gian-do.js';
 import { layBo } from '../js/tinh/nguyen-tu-khoi.js';
 import { PhanSo } from '../js/tinh/phan-so.js';
-import { boi2, boi3, timDang } from '../js/tinh/dang-bai.js';
+import { O, boi2, boi3, tenDiem, timDang } from '../js/tinh/dang-bai.js';
 
 const P = PhanSo.tao;
 export const BO = layBo();
-const CHU = ['ran', 'tim', 'k'];
-const soDe = (de) => Object.fromEntries(Object.entries(de).filter(([k]) => k !== 'lop').map(([k, v]) => [k, CHU.includes(k) ? v : P(v)]));
+/** Số đề cho viết như người dùng gõ → giá trị đưa vào hàm giải (giống giaiBai ở màn bài tập). */
+const doc1 = (k, v) => {
+  const loai = O[k]?.loai;
+  if (loai === 'chu') return tenDiem(v, O[k].macDinh);
+  return k === 'tim' || ['ran', 'chon', 'chat'].includes(loai) ? v : P(v);
+};
+const soDe = (de) => Object.fromEntries(Object.entries(de).filter(([k]) => k !== 'lop').map(([k, v]) => [k, doc1(k, v)]));
 
 const DU2 = new Map();
 /** Giải dạng id của hệ 2 cấu tử he; số đề cho viết như người dùng gõ. */

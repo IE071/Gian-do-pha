@@ -1,6 +1,6 @@
 // Test danh mục dạng bài (tên chung, ghép ba ô, lý do không làm được) và phần kiểm tra chéo bằng đặt ẩn.
 import { nhom, test, bang, dung } from './bo-chay.js';
-import { DANH_MUC, O, danhMuc, doiBo, dsDang, ghep, lyDoKhong, timDang } from '../js/tinh/dang-bai.js';
+import { DANH_MUC, O, danhMuc, doiBo, dsDang, ghep, luaChonO, lyDoKhong, oCua, tenDiem, timDang } from '../js/tinh/dang-bai.js';
 import { giaiHe, kiemCheo } from '../js/tinh/kiem-cheo.js';
 import { taoSo } from '../js/tinh/bai-chung.js';
 import { PhanSo } from '../js/tinh/phan-so.js';
@@ -15,24 +15,39 @@ nhom('danh mục dạng bài', () => {
     const ba = danhMuc(false);
     bang(hai.filter((x) => x.so !== 19).map((x) => x.ten), ba.filter((x) => x.so !== 19).map((x) => x.ten));
   });
-  test('các dạng phần 1 làm được', () => {
-    bang(dsDang(true).map((x) => x.so), [1, 2, 3, 6, 8, 9, 11, 14, 15, 16, 17, 18, 23]);
-    bang(dsDang(false).map((x) => x.so), [1, 2, 3, 4, 6, 7, 8, 9, 10, 11, 14, 15, 19, 25]);
+  test('các dạng phần 1 và phần 2 làm được', () => {
+    bang(dsDang(true).map((x) => x.so), [1, 2, 3, 5, 6, 8, 9, 11, 12, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23]);
+    bang(dsDang(false).map((x) => x.so), [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 19, 20, 21, 22, 23, 25]);
   });
-  test('ô nhập của mọi dạng làm được đều có trong bộ ô chung', () => {
+  test('ô nhập của mọi dạng làm được đều có trong bộ ô chung, ô chọn có danh sách', () => {
     for (const laHai of [true, false]) {
       for (const d of dsDang(laHai)) {
-        dung(d.o.every((k) => O[k]), `dạng ${d.so}: ${d.o.filter((k) => !O[k]).join(', ')}`);
-        dung(!d.o.includes('ran') || typeof d.chon === 'function', `dạng ${d.so} thiếu danh sách chất rắn`);
+        const cach = d.chon?.cach || [[undefined]];
+        for (const [v] of cach) {
+          const ds = oCua(d, { cach: v });
+          dung(ds.every((k) => O[k]), `dạng ${d.so}: ${ds.filter((k) => !O[k]).join(', ')}`);
+          for (const k of ds.filter((x) => ['ran', 'chon'].includes(O[x].loai))) {
+            const nguon = typeof d.chon === 'function' ? (k === 'ran' ? d.chon : null) : d.chon?.[k];
+            dung(!!nguon, `dạng ${d.so} thiếu danh sách cho ô ${k}`);
+          }
+        }
       }
     }
+  });
+  test('tên điểm gõ tự do: số cuối thành chỉ số dưới, bỏ ký tự lạ', () => {
+    bang(tenDiem('A4'), 'A₄');
+    bang(tenDiem('4'), 'M₄');
+    bang(tenDiem(" A'2 {x}"), 'A′2x');
+    bang(tenDiem('', 'P'), 'P');
+    bang(tenDiem('B₂'), 'B₂');
+    bang(luaChonO({ chon: { muoi: [['A', 'NaCl']] } }, 'muoi', {}), [['A', 'NaCl']]);
   });
   test('dạng chỉ có ở một loại hệ: nói rõ và nêu lý do', () => {
     const ly4 = lyDoKhong(true, timDang(true, 'bay-hoi-muoi-hai'));
     dung(ly4[0].includes('chỉ có ở hệ 3 cấu tử') && ly4.length === 2, ly4.join('\n'));
     const ly16 = lyDoKhong(false, timDang(false, 'lam-lanh-eutecti'));
     dung(ly16[0].includes('chỉ có ở hệ 2 cấu tử'), ly16.join('\n'));
-    dung(lyDoKhong(true, timDang(true, 'bay-hoi-diem'))[0].includes('sẽ làm ở phần 2'), 'dạng 5');
+    dung(lyDoKhong(true, timDang(true, 'so-sanh'))[0].includes('sẽ làm ở phần 3'), 'dạng 24');
     dung(lyDoKhong(false, timDang(false, 'so-sanh'))[0].includes('sẽ làm ở phần 3'), 'dạng 24');
   });
   test('mã dạng của bản trước vẫn mở được', () => {

@@ -2,10 +2,10 @@
 // tìm nhiệt độ bắt đầu kết tinh, tìm nhiệt độ để thu được lượng tinh thể cho trước, kết tinh lại và hiệu suất. Lời giải 5 bước.
 import { PhanSo } from './phan-so.js';
 import { KHOA_NUOC } from './vung.js';
-import { baoHoaKe, phaTai } from './vung-2ct.js';
+import { baoHoaKe, doBen, phaTai } from './vung-2ct.js';
 import { diTheo } from './duong-2ct.js';
 import { loaiBaPha, tenBaPha, TT } from './mo-ta-2ct.js';
-import { hoaDau, kyM } from './bai-chung.js';
+import { hoaDau, KY_CUOI, kyM } from './bai-chung.js';
 import { kiemCheo } from './kiem-cheo.js';
 import { cauPha, gop, goiPha, luongDau, namBuoc, phanDonBay, vietCacPha } from './nam-buoc.js';
 import {
@@ -288,6 +288,145 @@ export function nhietDoThuLuong(c, { m, a, t, mS }) {
     dienBien: null,
     hinh: { diem: [{ ky: 'M₀', a, t, vai: 'dau' }, ...giai.map((u) => ({ ky: u.ky, a, t: u.t, vai: 'cuoi' }))], mui: giai.map((_, i) => [0, i + 1]) },
     donBay: giai.map((u) => u.db),
+  };
+}
+
+/** Muối ngậm nước có trong bảng 2 cấu tử, để chọn ở dạng đun tới điểm chuyển. */
+export const hydrat2 = (c) => [...c.ran].filter(([k, r]) => k !== KHOA_NUOC && r.tp.A.soVoi(0) > 0 && r.tp.A.soVoi(100) < 0)
+  .map(([khoa]) => ({ khoa, ten: c.goi(khoa) }));
+
+/**
+ * Đun muối ngậm nước tới điểm chuyển: ở đó nó phân hủy thành chất rắn kia và dung dịch của điểm chuyển (nóng chảy không tương hợp).
+ * t: nhiệt độ ban đầu, để trống thì chỉ xét ở điểm chuyển.
+ */
+export function dunChuyen2(c, { ran, m, t = null }) {
+  const { so, dv, muoi } = c;
+  const R = ran && ran !== KHOA_NUOC ? c.ran.get(ran) : null;
+  const goi = R ? c.goi(ran) : 'muối ngậm nước';
+  const deBai = `Đun ${so.gon(m)} ${dv} ${goi}${t ? ` từ ${vietT(c, t)}` : ''} tới nhiệt độ điểm chuyển. Điểm chuyển ở nhiệt độ nào, tới đó ${goi} biến đổi thế nào, hệ gồm những gì, mỗi chất bao nhiêu ${dv}?`;
+  if (!R || R.tp.A.soVoi(0) <= 0 || R.tp.A.soVoi(100) >= 0) return kd(deBai, 'Chọn một muối ngậm nước có trong bảng.');
+  const loi = [kiemLuong(m, `Lượng ${goi}`), t && ngoaiKhoang(c, t, 'Nhiệt độ ban đầu')].filter(Boolean);
+  if (loi.length) return kd(deBai, ...loi);
+  const ben = doBen(c.gd, ran);
+  if (ben.loai === 'ben') {
+    return kd(deBai, `Theo bảng, ${goi} bền tới lúc nóng chảy (nóng chảy tương hợp${ben.nong ? ` ở ${vietT(c, ben.nong.t)}` : ''}): đun nóng thì nó không phân hủy ở điểm chuyển nào.`,
+      'Dạng này dùng cho muối ngậm nước bị phân hủy khi đun, như muối Glauber (Na₂SO₄·10H₂O).');
+  }
+  if (!ben.bp) return kd(deBai, `Bảng chưa có điểm chuyển của ${goi} (dòng ghi cả ${goi} và một chất rắn khác), nên không biết nó phân hủy ở nhiệt độ nào.`);
+  const { bp } = ben;
+  const a = R.tp.A;
+  const tP = bp.t;
+  const E = tenBaPha(c.gd, bp);
+  const xa = c.goi(bp.xa);
+  if (t && t.soVoi(tP) >= 0) return kd(deBai, `${vietT(c, t)} không thấp hơn nhiệt độ điểm chuyển ${E} (${vietT(c, tP)}): ở đó ${goi} đã phân hủy rồi.`);
+  if (t) {
+    const ds0 = phaTai(c.gd, a, t);
+    const thuan = ds0.length === 1 && ds0[0].loai === 'R' && ds0[0].pha[0].khoa === ran;
+    if (!thuan) return kd(deBai, ds0.length ? `Ở ${vietT(c, t)} theo bảng ${goi} không bền (${moTaTh(c, ds0[0], true)}), nên không bắt đầu từ ${goi} rắn được.` : khongCoSo(c, a, t, 'Điểm ban đầu'));
+  }
+  const ky = 'M₁';
+  const cuoi = donBayCuoi(c, phaTai(c.gd, a, tP), a, tP, m, 1);
+  const xong = cuoi.find((x) => coLong(x.th));
+  const S = xong?.kq?.pha?.find((p) => p.khoa === bp.xa);
+  const L = xong?.kq?.pha?.find((p) => p.loai === 'L');
+  if (!S || !L) return kd(deBai, `Ở ${vietT(c, tP)} chưa chia được lượng từng pha.`);
+  const pE = so.viet(bp.e.tp.A);
+  const ke = keBaPha(c, bp, cuoi[0].th, xong.th, 1);
+  const ketQua = [`Điểm chuyển ${E} ở ${vietT(c, tP)}: tới đây ${ke}.`,
+    `Khi đã phân hủy hết: thu được ${so.viet(S.m)} ${dv} ${xa} và ${so.viet(L.m)} ${dv} dung dịch ${E} (${pE} % ${muoi}).`];
+  const dung = `Dừng ở ${vietT(c, tP)}: vạch thẳng đứng ${so.viet(a)} % của ${goi} gặp đường nằm ngang của điểm chuyển ${E}. Tại đây ${ke}, nên có hai trường hợp: lúc vừa chạm (chưa phân hủy) và lúc đã phân hủy xong.`;
+  const ket = [`Đun ${goi} tới ${vietT(c, tP)} (điểm chuyển ${E}) thì nó phân hủy thành ${xa} và dung dịch ${E} chứa ${pE} % ${muoi}.`,
+    `Phân hủy hết thu được ${so.viet(S.m)} ${dv} ${xa}, bằng ${so.viet(so.lam(S.m.nhan(100).chia(m)))} % khối lượng ${goi} ban đầu.`];
+  if (t) return doiNhiet(c, { m, a, t, t2: tP }, deBai, { dung, ketQua, ket });
+  const tenCuoi = (x) => `${ky} (${thuong(x.ten)})`;
+  return {
+    de: deBai,
+    ketQua: [...ketQua, ...cuoi.map((x) => `${x.ten}: ${TT[x.th.loai].toLowerCase()}, ${vietCacPha(c, x.kq)}.`)],
+    buoc: namBuoc(
+      { giai: [`${hoaDau(goi)} chứa ${so.viet(a)} % ${muoi} (tính từ công thức với bộ nguyên tử khối đang dùng): trên giản đồ là vạch thẳng đứng ở ${so.viet(a)} %.`,
+        `Dưới ${vietT(c, tP)}, ${goi} bền: điểm hệ nằm trên vạch đó, hệ chỉ có ${so.gon(m)} ${dv} tinh thể ${goi}.`] },
+      { giai: [`Đun nóng không thêm bớt chất nên % ${muoi} của cả hệ giữ nguyên ${so.viet(a)} %: điểm hệ đi lên theo vạch thẳng đứng của ${goi}.`] },
+      { giai: [dung, `Ở ${vietT(c, tP)} dung dịch ${E} có ${pE} % ${muoi} (dòng điểm chuyển của bảng), ${xa} có ${so.viet(c.ran.get(bp.xa).tp.A)} % ${muoi}; ${goi} (${so.viet(a)} %) nằm giữa hai điểm đó trên đường nằm ngang.`] },
+      gop(...cuoi.map((x) => phanDonBay(c, x, tenCuoi(x)))),
+      { giai: [...ket, ...cuoi.map((x) => `${x.ten}: ${cauPha(c, x, ky).replace(/^Ở \S+ /, '')}`)] }),
+    kiemCheo: kiemCheo(c, ...cuoi.map((x) => cheoPha(c, x, [{ m, tp: tpA(a) }], x.ten))),
+    dienBien: null,
+    hinh: { diem: [{ ky, a, t: tP, vai: 'cuoi' }], mui: [] },
+    donBay: cuoi,
+  };
+}
+
+/** Chất rắn X thêm vào được ở nhiệt độ t: muối khan luôn được; muối ngậm nước chỉ khi bảng cho thấy nó còn tồn tại ở t (chưa phân hủy hay nóng chảy). */
+const conO = (c, X, t) => X.x.soVoi(100) === 0
+  || c.gd.chat.some((ch) => ch.khoa === X.khoa && [...ch.trai, ...ch.phai].some((d) => d.t.soVoi(t) >= 0));
+
+/**
+ * Dạng 20, hệ 2 cấu tử: từ M₀ (a %, t) tới P (aP %, tP). Đặc hơn thì bay hơi (hoặc thêm chất rắn đặc hơn P), loãng hơn thì thêm nước;
+ * tP khác t thì đổi nhiệt độ sau đó (thứ tự không làm đổi hệ cuối).
+ */
+export function dauCuoi2(c, { m, a, t, tenP, aP, tP = null }) {
+  const { so, dv, muoi } = c;
+  const { lam, viet, gon } = so;
+  const ky = tenP || KY_CUOI;
+  const t2 = tP ?? t;
+  const chieu = t2.soVoi(t);
+  const deBai = `Cho hệ ban đầu M₀ (${vietT(c, t)}; ${gon(a)} % ${muoi}), khối lượng ${gon(m)} ${dv}. Muốn có hệ ${ky} (${vietT(c, t2)}; ${gon(aP)} % ${muoi}) thì phải bay hơi nước, thêm nước hay thêm muối, bao nhiêu${chieu ? ', rồi đổi nhiệt độ thế nào' : ''}? Ở ${ky} hệ gồm những gì?`;
+  const loi = [kiemLuong(m), kiemPhan(c, a), kiemPhan(c, aP), ngoaiKhoang(c, t, 'Nhiệt độ đầu'), chieu && ngoaiKhoang(c, t2, 'Nhiệt độ cuối')].filter(Boolean);
+  if (loi.length) return kd(deBai, ...loi);
+  const ds0 = phaTai(c.gd, a, t);
+  if (!ds0.length) return kd(deBai, khongCoSo(c, a, t, 'Điểm ban đầu M₀'));
+  const doiCach = aP.soVoi(a);
+  if (!doiCach) {
+    if (!chieu) return kd(deBai, `${ky} trùng với M₀: không cần thao tác nào.`);
+    const chu = `${ky} có cùng % ${muoi} với M₀ nên không cần thêm bớt chất: chỉ cần ${thuong(lamGi(chieu))} từ ${vietT(c, t)} tới ${vietT(c, t2)}.`;
+    return doiNhiet(c, { m, a, t, t2 }, deBai, { ketQua: [chu], ket: [chu] });
+  }
+  if (aP.laKhong()) return kd(deBai, `${ky} là nước nguyên chất: thêm chất hay bay hơi đều không bỏ được ${muoi} ra khỏi hệ.`);
+  const ds2 = phaTai(c.gd, aP, t2);
+  if (!ds2.length) return kd(deBai, khongCoSo(c, aP, t2, `Điểm cuối ${ky}`));
+  const dac = doiCach > 0;
+  // Bay hơi hoặc thêm nước: muối giữ nguyên.
+  const mP = lam(m.nhan(a).chia(aP));
+  const dW = lam(mP.tru(m));
+  const nuocChu = dac ? `bay hơi ${viet(dW.triTuyetDoi())} ${dv} nước` : `thêm ${viet(dW)} ${dv} nước`;
+  const sau = chieu ? `, rồi ${thuong(lamGi(chieu))} tới ${vietT(c, t2)}` : '';
+  const chu = `Phải ${nuocChu} ở ${vietT(c, t)}${sau}; khi đó cả hệ ${ky} nặng ${viet(mP)} ${dv}.`;
+  // Cách khác khi cần đặc hơn: thêm chất rắn đặc hơn P.
+  const khac = dac ? chatRan2(c.lop).filter((X) => X.x.soVoi(aP) > 0 && conO(c, X, t)).map((X) => {
+    const mX = lam(m.nhan(aP.tru(a)).chia(X.x.tru(aP)));
+    return { X, mX, mP: lam(m.cong(mX)) };
+  }) : [];
+  const cauKhac = khac.map(({ X, mX, mP: m2 }) => `Cách khác: thêm ${viet(mX)} ${dv} ${X.goi}${sau} (cả hệ thành ${viet(m2)} ${dv}).`);
+  const cuoi = donBayCuoi(c, ds2, aP, t2, mP, chieu);
+  const x0 = donBayCuoi(c, ds0, a, t, m);
+  const vt2 = viTri2(c, aP, t2, ky);
+  const tenCuoi = (x) => (x.ten ? `${ky} (${thuong(x.ten)})` : ky);
+  const ketCuoi = cuoi.map((x) => `${x.ten ? `${x.ten}: ` : ''}${cauPha(c, x, ky)}`);
+  return {
+    de: deBai,
+    ketQua: [chu, ...ketCuoi, ...cauKhac],
+    buoc: namBuoc(gop(viTri2(c, a, t, 'M₀'), luongDau(c, x0[x0.length - 1], 'M₀')),
+      { giai: [`${ky} có ${gon(aP)} % ${muoi}, ${dac ? 'đặc' : 'loãng'} hơn M₀ (${gon(a)} %).`,
+        dac ? `Ở ${vietT(c, t)}, bay hơi nước thì ${muoi} giữ nguyên, % ${muoi} tăng: điểm hệ đi theo đường nằm ngang sang phải. Thêm một chất rắn đặc hơn ${ky} cũng làm % tăng.`
+          : `Ở ${vietT(c, t)}, thêm nước thì ${muoi} giữ nguyên, % ${muoi} giảm: điểm hệ đi theo đường nằm ngang sang trái, về phía trục nước.`,
+        ...(chieu ? [`Sau đó ${thuong(lamGi(chieu))} tới ${vietT(c, t2)}: không thêm bớt chất nên điểm hệ đi theo đường thẳng đứng ${gon(aP)} %. Đổi nhiệt độ trước rồi mới ${dac ? 'bay hơi' : 'thêm nước'} thì hệ cuối vẫn là ${ky}.`] : [])] },
+      { giai: [`Dừng ở ${ky} vì đề cho hệ cuối ${ky} (${gon(aP)} %, ${vietT(c, t2)}).`, ...vt2.giai.slice(1)], phu: vt2.phu },
+      gop({ giai: [`${dac ? 'Bay hơi chỉ mất nước' : 'Thêm nước'} thì lượng ${muoi} giữ nguyên (bảo toàn muối). Đòn bẩy trên đường nằm ngang, đo theo % ${muoi}, với N là nước (0 %): ${dac ? `M₀ nằm giữa N và ${ky}` : `${ky} nằm giữa N và M₀`}.`],
+        dong: [`m_{${ky}} = m_{M₀} × {NM₀|N${ky}} = ${gon(m)} × {${gon(a)} − 0|${gon(aP)} − 0} = ${viet(mP)} ${dv}`,
+          `Nước ${dac ? 'bay hơi' : 'thêm'} = ${dac ? `${gon(m)} − ${viet(mP)}` : `${viet(mP)} − ${gon(m)}`} = ${viet(dW.triTuyetDoi())} ${dv}`] },
+      ...khac.map(({ X, mX, mP: m2 }) => ({ giai: [`Cách khác, thêm ${X.goi} (điểm X, ${gon(X.x)} %): ${ky} nằm giữa M₀ và X, đòn bẩy trên đoạn M₀X:`],
+        dong: [`m_{X} = m_{M₀} × {M₀${ky}|${ky}X} = ${gon(m)} × {${so.hieu(aP, a, gon)}|${so.hieu(X.x, aP, gon)}} = ${viet(mX)} ${dv}`, `m_{${ky}} = ${gon(m)} + ${viet(mX)} = ${viet(m2)} ${dv}`] })),
+      ...cuoi.map((x) => phanDonBay(c, x, tenCuoi(x)))),
+      { giai: [chu, ...ketCuoi, ...cauKhac] }),
+    kiemCheo: kiemCheo(c,
+      { ten: `${dac ? 'Bay hơi' : 'Thêm nước'}`, an: [{ ky: 'W', ten: dac ? 'lượng nước bay hơi' : 'lượng nước thêm', donBay: dW.triTuyetDoi() }, { ky, ten: `lượng cả hệ ${ky}`, donBay: mP }],
+        dong: [{ m, tp: tpA(a), vao: true }, { ky: 'W', tp: tpA(KHONG), vao: !dac }, { ky, tp: tpA(aP), vao: false }] },
+      ...khac.map(({ X, mX, mP: m2 }) => ({ ten: `Thêm ${X.goi}`, an: [{ ky: 'X', ten: `lượng ${X.goi} thêm`, donBay: mX }, { ky, ten: `lượng cả hệ ${ky}`, donBay: m2 }],
+        dong: [{ m, tp: tpA(a), vao: true }, { ky: 'X', tp: tpA(X.x), vao: true }, { ky, tp: tpA(aP), vao: false }] })),
+      ...cuoi.map((x) => cheoPha(c, x, [{ m: mP, tp: tpA(aP) }], `Các pha ở ${tenCuoi(x)}`))),
+    dienBien: null,
+    hinh: { diem: [{ ky: 'M₀', a, t, vai: 'dau' }, ...(chieu ? [{ ky: ky === 'M₁' ? 'M′' : 'M₁', a: aP, t, vai: 'tam' }] : []), { ky, a: aP, t: t2, vai: 'cuoi' }], mui: chieu ? [[0, 1], [1, 2]] : [[0, 1]] },
+    donBay: cuoi,
   };
 }
 

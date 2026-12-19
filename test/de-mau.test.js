@@ -133,4 +133,14 @@ nhom('đề mẫu NaCl–Na₂SO₄–H₂O', () => {
     namBuocKhop(kq);
     co(kq, `thêm vào: ${so(100 * 86 / 78.2 - 100)} kg.`, 'chất kết tinh là mirabilit (Na₂SO₄·10H₂O) chứ không phải thenardit (Na₂SO₄)');
   });
+  test('(2) hệ 1 ở 0 °C: thêm Na₂SO₄ khan để thu nhiều mirabilit nhất (mẹo: NaCl không đổi)', () => {
+    const kq = giai3(THAT3_NACL_NA2SO4, 'them-muoi-nhieu-nhat', { m: 100, a: 5, b: 10, ran: 'khan-B', ranThu: MIRA }, KG, T0);
+    namBuocKhop(kq);
+    // Giao của đường M₀ → đỉnh Na₂SO₄ với đường nối E (25,65; 1,2) và điểm mirabilit: M₁ = E + u(S − E).
+    const k = 25.65 / 5;
+    const u = (90 * (k - 1) - 8.8) / (90 * k - X_MIRA + 1.2);
+    const mM1 = 500 / (25.65 * (1 - u));
+    co(kq, `Na₂SO₄ khan thêm vào: ${so(mM1 - 100)} kg.`, `Thu được nhiều nhất ${so(u * mM1)} kg mirabilit (Na₂SO₄·10H₂O) còn sạch.`,
+      'Cách nhanh: Na₂SO₄ khan không chứa NaCl nên lượng NaCl của cả hệ giữ nguyên, 5,00 kg.');
+  });
 });

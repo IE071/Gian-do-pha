@@ -46,7 +46,7 @@ export function chuanGianDo(g = {}) {
 
 export const tamGiacCua = (g) => taoTamGiac({ ...g.tamGiac, dinh: g.dinh[khoaDinh(g.tamGiac)] || dinhMacDinh(g.tamGiac.kieu, g.tamGiac.gocVuong) });
 
-/** Dữ liệu vẽ của hệ 2 cấu tử: { chat, lop: { gd, ran, muoi, tenDong, canhBao, bang } | null, loi: [...] }. Mọi bảng của hệ gộp chung một hình. */
+/** Dữ liệu vẽ của hệ 2 cấu tử: { chat, lop: { gd, ran, muoi, tenDong, canhBao, bang, bo } | null, loi: [...] }. Mọi bảng của hệ gộp chung một hình; bo là bộ nguyên tử khối đã dùng. */
 export function dungLop2(he, bo) {
   const kq = kiemTraHe2(he, bo);
   const khoa = (() => {
@@ -61,14 +61,14 @@ export function dungLop2(he, bo) {
   const tungBang = coDong.map((b) => ({ bang: b, so: he.bang.indexOf(b) + 1, ...kq.theoBang.get(b.id) }));
   return {
     chat, coDong: coDong.length > 0,
-    lop: kq.gd && { gd: kq.gd, ran: kq.ran, muoi: he.muoiA, tenDong: cachGoiDong(he), bang: tungBang, canhBao: [...tungBang.flatMap((b) => b.canhBao), ...kq.canhBao] },
+    lop: kq.gd && { gd: kq.gd, ran: kq.ran, muoi: he.muoiA, tenDong: cachGoiDong(he), bang: tungBang, canhBao: [...tungBang.flatMap((b) => b.canhBao), ...kq.canhBao], bo },
     loi: kq.gd ? [] : [...kq.loi, ...tungBang.flatMap((b) => b.loi.map((l) => (coDong.length > 1 ? `Bảng ${b.so}, ${l.charAt(0).toLowerCase()}${l.slice(1)}` : l)))],
   };
 }
 
 /**
  * Dựng dữ liệu vẽ cho giản đồ g của hệ 3 cấu tử he.
- * { chat, lop: [{ dn, ran, nhietDo, nguon, canhBao }], loi: [{ nhietDo, loi }] }. Bảng còn lỗi thì không có trong lop.
+ * { chat, lop: [{ dn, ran, nhietDo, nguon, canhBao, bo }], loi: [{ nhietDo, loi }] }. Bảng còn lỗi thì không có trong lop; bo là bộ nguyên tử khối đã dùng.
  */
 export function dungLop(he, g, bo) {
   const mau = (ct) => {
@@ -91,7 +91,7 @@ export function dungLop(he, g, bo) {
   for (const b of [b1, b2]) {
     if (!b) continue;
     const kq = kiemTraBang(he, b, bo);
-    if (kq.dangNhiet) lop.push({ dn: kq.dangNhiet, ran: kq.ran, nhietDo: kq.nhietDo, nguon: b.nguon, bangId: b.id, canhBao: kq.canhBao });
+    if (kq.dangNhiet) lop.push({ dn: kq.dangNhiet, ran: kq.ran, nhietDo: kq.nhietDo, nguon: b.nguon, bangId: b.id, canhBao: kq.canhBao, bo });
     else loi.push({ bangId: b.id, nhietDo: b.nhietDo, loi: kq.loi });
   }
   return { chat, lop, loi, bang: [b1 || null, b2 || null] };

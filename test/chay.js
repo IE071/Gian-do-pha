@@ -13,6 +13,7 @@ const TEP = [
   'bai-2ct',
   'bai-3ct',
   'dang-bai',
+  'bai-phan-2',
   'de-mau',
   'mo-ta-2ct',
   'mo-ta',
