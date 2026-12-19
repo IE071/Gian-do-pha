@@ -7,8 +7,13 @@ const TEP = [
   'toa-do',
   'vung',
   'du-lieu',
+  'vung-2ct',
+  'du-lieu-2ct',
+  'don-bay',
+  'mo-ta-2ct',
   'mo-ta',
   've',
+  've-2ct',
   'app',
 ];
 

@@ -1,7 +1,6 @@
 // Xuất giản đồ ra ảnh PNG nét cao, nền trắng, kèm tiêu đề, chú thích và nguồn số liệu.
 import { s } from '../giao-dien/dom.js';
 import { KhungNhin } from './khung-nhin.js';
-import { veGianDo } from './ve-gian-do.js';
 import { CHU, doChu } from './nhan.js';
 
 const RONG = 1000; // kích thước vẽ, nhân với độ phóng khi ra ảnh
@@ -18,16 +17,19 @@ function ngatDong(chu, co, rong) {
   return kq;
 }
 
-/** hinh: như tham số của veGianDo; nhin: { tam, phong } nếu chỉ lấy phần đang xem, null là toàn bộ. */
-export function taoSvgXuat({ hinh, tuy, nhin, tieuDe, chuThich, chanTrang }) {
-  const { tg } = hinh;
+/**
+ * geo: tam giác hoặc trục 2 cấu tử đang vẽ; le: lề quanh hình; ve(canh, tuy) → { cacLop } vẽ hình vào khung nhìn của ảnh.
+ * nhin: { tam, phong } nếu chỉ lấy phần đang xem, null là toàn bộ.
+ */
+export function taoSvgXuat({ geo, le, ve: veHinh, tuy, nhin, tieuDe, chuThich, chanTrang }) {
   const kn = new KhungNhin();
-  kn.le = { trai: 70, phai: 70, tren: 50, duoi: 64 };
-  const caoHinh = nhin ? 820 : Math.round(((RONG - 140) * tg.cao) / 100) + 114;
-  kn.dat(RONG, caoHinh, tg);
+  kn.le = { ...le };
+  // Phần đang phóng của tam giác lấy khung cố định; hệ 2 cấu tử luôn phủ kín khung nên giữ đúng tỉ lệ của hình.
+  const caoHinh = nhin && !geo.kin ? 820 : Math.round(((RONG - le.trai - le.phai) * geo.cao) / 100) + le.tren + le.duoi;
+  kn.dat(RONG, caoHinh, geo);
   if (nhin) Object.assign(kn, { tam: nhin.tam, phong: nhin.phong });
   const khung = { x0: 4, y0: 4, x1: RONG - 4, y1: caoHinh - 4 };
-  const ve = veGianDo({ ...hinh, kn, khung }, { ...tuy, coChu: 17, ma: 'xuat', chon: null });
+  const ve = veHinh({ kn, khung, geo }, { ...tuy, coChu: 17, ma: 'xuat', chon: null });
 
   const dau = 64;
   const con = [s('rect', { width: RONG, height: 10000, fill: '#fff' }),

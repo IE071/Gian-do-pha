@@ -1,14 +1,17 @@
 // Cấu trúc một giản đồ (đang xem hoặc đã lưu) và việc dựng các lớp nhiệt độ để vẽ.
 // g = { id?, ten?, heId, bangId: [id bảng 1, id bảng 2 | null], tamGiac: { kieu, tiLe, gocVuong }, dinh: { <kiểu>: {trai, phai, tren} },
-//       nhin: { tam, phong }, luoi, nhan, nhanKeo, M: { a, b } | null, tongLuong: { so, dv } }
+//       nhin: { tam, phong }, luoi, nhan, nhanKeo, M: { a, b } | null, tongLuong: { so, dv }, theo: chất dùng để đo đoạn đòn bẩy }
+// Hệ 2 cấu tử không dùng bangId, tamGiac, dinh; thêm truc: { nuocPhai }, M là { a, t }, nhin.tam là { x: % muối, y: nhiệt độ }.
 import { dinhMacDinh, taoTamGiac } from '../tinh/toa-do.js';
 import { hienCongThuc, khoaChat } from '../tinh/cong-thuc.js';
 import { KHOI_LUONG } from '../tinh/don-vi.js';
 import { bangTheoNhietDo, mauPha, MAU_NUOC } from './he.js';
 import { kiemTraBang } from './kiem-tra-bang.js';
+import { cachGoiDong, kiemTraHe2 } from './kiem-tra-2ct.js';
 
 const so = (x, mac, min, max) => (Number.isFinite(x) ? Math.min(max, Math.max(min, x)) : mac);
 const laDinh = (d) => d && ['A', 'B', 'W'].every((k) => [d.trai, d.phai, d.tren].includes(k));
+const laSo = (x) => x !== null && x !== '' && Number.isFinite(Number(x));
 export const khoaDinh = (tg) => (tg.kieu === 'vuong' ? `vuong-${tg.gocVuong}` : tg.kieu);
 
 /** Bản sạch của một giản đồ, đọc được cả file cũ hoặc thiếu trường. */
@@ -24,15 +27,36 @@ export function chuanGianDo(g = {}) {
     nhin: { tam: tam && Number.isFinite(tam.x) && Number.isFinite(tam.y) ? { x: tam.x, y: tam.y } : null, phong: so(g.nhin?.phong, 1, 0.5, 400) },
     luoi: g.luoi !== false, nhan: g.nhan !== false,
     nhanKeo: Object.fromEntries(Object.entries(g.nhanKeo || {}).filter(([, d]) => Number.isFinite(d?.dx) && Number.isFinite(d?.dy)).map(([k, d]) => [k, { dx: d.dx, dy: d.dy }])),
-    M: g.M && Number.isFinite(Number(g.M.a)) && Number.isFinite(Number(g.M.b)) ? { a: String(g.M.a), b: String(g.M.b) } : null,
+    M: ['t', 'b'].filter((k) => laSo(g.M?.a ?? null) && laSo(g.M?.[k] ?? null)).map((k) => ({ a: String(g.M.a), [k]: String(g.M[k]) }))[0] || null,
     tongLuong: { so: String(g.tongLuong?.so ?? ''), dv: KHOI_LUONG[g.tongLuong?.dv] ? g.tongLuong.dv : 'g' },
+    truc: { nuocPhai: g.truc?.nuocPhai === true }, theo: ['A', 'B', 'W'].includes(g.theo) ? g.theo : null,
   };
 }
 
 export const tamGiacCua = (g) => taoTamGiac({ ...g.tamGiac, dinh: g.dinh[khoaDinh(g.tamGiac)] || dinhMacDinh(g.tamGiac.kieu, g.tamGiac.gocVuong) });
 
+/** Dữ liệu vẽ của hệ 2 cấu tử: { chat, lop: { gd, ran, muoi, tenDong, canhBao, bang } | null, loi: [...] }. Mọi bảng của hệ gộp chung một hình. */
+export function dungLop2(he, bo) {
+  const kq = kiemTraHe2(he, bo);
+  const khoa = (() => {
+    try {
+      return khoaChat(he.muoiA);
+    } catch {
+      return null;
+    }
+  })();
+  const chat = { A: { congThuc: he.muoiA, ten: hienCongThuc(he.muoiA), mau: mauPha(he, khoa) }, W: { congThuc: 'H2O', ten: 'H₂O', mau: MAU_NUOC } };
+  const coDong = he.bang.filter((b) => b.dong.length);
+  const tungBang = coDong.map((b) => ({ bang: b, so: he.bang.indexOf(b) + 1, ...kq.theoBang.get(b.id) }));
+  return {
+    chat, coDong: coDong.length > 0,
+    lop: kq.gd && { gd: kq.gd, ran: kq.ran, muoi: he.muoiA, tenDong: cachGoiDong(he), bang: tungBang, canhBao: [...tungBang.flatMap((b) => b.canhBao), ...kq.canhBao] },
+    loi: kq.gd ? [] : [...kq.loi, ...tungBang.flatMap((b) => b.loi.map((l) => (coDong.length > 1 ? `Bảng ${b.so}, ${l.charAt(0).toLowerCase()}${l.slice(1)}` : l)))],
+  };
+}
+
 /**
- * Dựng dữ liệu vẽ cho giản đồ g của hệ he.
+ * Dựng dữ liệu vẽ cho giản đồ g của hệ 3 cấu tử he.
  * { chat, lop: [{ dn, ran, nhietDo, nguon, canhBao }], loi: [{ nhietDo, loi }] }. Bảng còn lỗi thì không có trong lop.
  */
 export function dungLop(he, g, bo) {

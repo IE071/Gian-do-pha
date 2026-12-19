@@ -1,6 +1,8 @@
-// Cấu trúc một hệ 3 cấu tử và các thao tác nhỏ trên nó.
-// he = { id, soCauTu: 3, ten, muoiA, muoiB, phaRan: { khóa: { congThuc, ten, mau } }, bang: [bang], taoLuc, suaLuc }
-// bang = { id, nhietDo: '25', donVi: 'pt' | 'g100' | 'mol1000', nguon, dong: [{ a, b, pha }] }  (a, b, pha giữ nguyên chữ đã nhập)
+// Cấu trúc một hệ 2 hoặc 3 cấu tử và các thao tác nhỏ trên nó.
+// he = { id, soCauTu: 2 | 3, ten, muoiA, muoiB ('' khi 2 cấu tử), phaRan: { khóa: { congThuc, ten, mau } }, bang: [bang], taoLuc, suaLuc }
+// Hệ 3 cấu tử, mỗi bảng một nhiệt độ: bang = { id, nhietDo: '25', donVi: 'pt' | 'g100' | 'mol1000', nguon, dong: [{ a, b, pha }] }
+// Hệ 2 cấu tử, nhiệt độ ở từng dòng:  bang = { id, nhietDo: '', donVi, nguon, dong: [{ t, a, pha }] }, các bảng gộp lại khi vẽ
+// t, a, b, pha giữ nguyên chữ đã nhập.
 import { hienCongThuc, khaiTrien } from '../tinh/cong-thuc.js';
 import { docSo, vietNguyen } from '../tinh/lam-tron.js';
 import { KHOA_NUOC } from '../tinh/vung.js';
@@ -13,18 +15,22 @@ export const MAU_THUA = '#7a7a7a';
 
 export const taoId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 
+/** Không có muối B thì là hệ 2 cấu tử. */
 export function taoHe(muoiA = '', muoiB = '', ten = '') {
   const luc = new Date().toISOString();
-  return { id: taoId(), soCauTu: 3, ten, muoiA, muoiB, phaRan: {}, bang: [], taoLuc: luc, suaLuc: luc };
+  return { id: taoId(), soCauTu: muoiB ? 3 : 2, ten, muoiA, muoiB, phaRan: {}, bang: [], taoLuc: luc, suaLuc: luc };
 }
+
+export const laHai = (he) => he.soCauTu === 2;
+/** Công thức các cấu tử, nước ở cuối. */
+export const cauTu = (he) => [he.muoiA, ...(laHai(he) ? [] : [he.muoiB]), 'H2O'];
 
 export const taoBang = (nhietDo = '', donVi = 'pt') => ({ id: taoId(), nhietDo, donVi, nguon: '', dong: [] });
 
-export const tenHe = (he) =>
-  he.ten?.trim() || `${hienCongThuc(he.muoiA) || '?'} – ${hienCongThuc(he.muoiB) || '?'} – H₂O`;
+export const tenHe = (he) => he.ten?.trim() || cauTu(he).map((c) => hienCongThuc(c) || '?').join(' – ');
 
-/** Khóa của hai muối khan, undefined nếu công thức còn gõ dở. */
-export const khoaMuoi = (he) => [he.muoiA, he.muoiB].map((m) => docPhaRan(m).pha[0]?.khoa);
+/** Khóa của các muối khan, undefined nếu công thức còn gõ dở. */
+export const khoaMuoi = (he) => cauTu(he).slice(0, -1).map((m) => docPhaRan(m).pha[0]?.khoa);
 
 /** Giá trị số của nhiệt độ đã nhập, null nếu chưa đúng. */
 export const soNhietDo = (t) => {
@@ -34,9 +40,17 @@ export const soNhietDo = (t) => {
 
 export const vietNhietDo = (t) => `${vietNguyen(docSo(t).giaTri ?? t)} °C`;
 
-/** Các bảng có nhiệt độ hợp lệ, xếp tăng dần. */
+/** Các bảng có nhiệt độ hợp lệ, xếp tăng dần (hệ 3 cấu tử). */
 export const bangTheoNhietDo = (he) =>
   he.bang.filter((b) => soNhietDo(b.nhietDo) !== null).sort((p, q) => soNhietDo(p.nhietDo) - soNhietDo(q.nhietDo));
+
+/** "từ −5 °C đến 100 °C" của các dòng trong những bảng này (hệ 2 cấu tử), '' nếu chưa có dòng nào. */
+export function khoangNhietDo(dsBang) {
+  const ds = dsBang.flatMap((b) => b.dong.map((d) => d.t)).filter((t) => soNhietDo(t) !== null).sort((p, q) => soNhietDo(p) - soNhietDo(q));
+  if (!ds.length) return '';
+  const [p, q] = [vietNhietDo(ds[0]), vietNhietDo(ds[ds.length - 1])];
+  return p === q ? p : `từ ${p} đến ${q}`;
+}
 
 const maMau = (m) => /^#[0-9a-f]{6}$/i.test(m || '');
 
@@ -54,8 +68,7 @@ export function mauPha(he, khoa) {
 export function capNhatPhaRan(he) {
   const dung = new Map();
   const lay = (chuoi, ds) => docPhaRan(chuoi, ds).pha.forEach((p) => p.khoa !== KHOA_NUOC && dung.set(p.khoa, p.congThuc));
-  lay(he.muoiA, {});
-  lay(he.muoiB, {});
+  for (const m of cauTu(he).slice(0, -1)) lay(m, {});
   for (const b of he.bang) for (const d of b.dong) lay(d.pha, he.phaRan);
   for (const [k, p] of Object.entries(he.phaRan)) if (!dung.has(k) && !p.ten && !p.giuMau) delete he.phaRan[k];
   const mauDung = new Set(Object.values(he.phaRan).map((p) => p.mau));
@@ -70,7 +83,7 @@ export function capNhatPhaRan(he) {
 
 function taoDuoc(congThuc, he) {
   try {
-    return !!khaiTrien(congThuc, [he.muoiA, he.muoiB, 'H2O']);
+    return !!khaiTrien(congThuc, cauTu(he));
   } catch {
     return false;
   }

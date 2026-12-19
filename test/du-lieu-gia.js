@@ -43,3 +43,84 @@ export const GIA_MUOI_KEP = {
     },
   ],
 };
+
+// ---- Hệ 2 cấu tử: nhiệt độ ghi ở từng dòng.
+
+/** Muối khan, eutecti ở −10 °C, 10 %. */
+export const GIA2_KHAN = {
+  id: 'gia-3', soCauTu: 2, ten: 'GIẢ: 2 cấu tử, muối khan', muoiA: 'KNO3', muoiB: '', phaRan: {},
+  bang: [
+    {
+      id: 'gia-3-b', nhietDo: '', nguon: NGUON, donVi: 'pt',
+      dong: [
+        { t: '0', a: '0', pha: 'nước đá' },
+        { t: '-5', a: '6', pha: 'nước đá' },
+        { t: '-10', a: '10', pha: 'nước đá + KNO3' },
+        { t: '10', a: '20', pha: 'KNO3' },
+        { t: '50', a: '40', pha: 'KNO3' },
+        { t: '100', a: '70', pha: 'KNO3' },
+      ],
+    },
+  ],
+};
+
+/** Hydrat không bền, chuyển pha ở 30 °C, 35 %; muối khan tan ít đi khi đun nóng; hai bảng khác đơn vị. */
+export const GIA2_HYDRAT = {
+  id: 'gia-4', soCauTu: 2, ten: 'GIẢ: 2 cấu tử, hydrat không bền', muoiA: 'Na2SO4', muoiB: '', phaRan: {},
+  bang: [
+    {
+      id: 'gia-4-b1', nhietDo: '', nguon: NGUON, donVi: 'pt',
+      dong: [
+        { t: '0', a: '0', pha: 'nước đá' },
+        { t: '-4', a: '5', pha: 'nước đá + Na2SO4·10H2O' },
+        { t: '10', a: '10', pha: 'Na2SO4·10H2O' },
+        { t: '20', a: '20', pha: 'Na2SO4·10H2O' },
+        { t: '30', a: '35', pha: 'Na2SO4·10H2O + Na2SO4' },
+      ],
+    },
+    {
+      id: 'gia-4-b2', nhietDo: '', nguon: NGUON, donVi: 'g100',
+      dong: [
+        { t: '60', a: '50', pha: 'Na2SO4' },
+        { t: '100', a: '40', pha: 'Na2SO4' },
+      ],
+    },
+  ],
+};
+
+/** Hydrat bền CaCl2·6H2O (50,68 %) nóng chảy ở 30 °C, có eutecti ở cả hai phía. */
+export const GIA2_BEN = {
+  id: 'gia-5', soCauTu: 2, ten: 'GIẢ: 2 cấu tử, hydrat bền', muoiA: 'CaCl2', muoiB: '', phaRan: {},
+  bang: [
+    {
+      id: 'gia-5-b', nhietDo: '', nguon: NGUON, donVi: 'pt',
+      dong: [
+        { t: '0', a: '0', pha: 'nước đá' },
+        { t: '-30', a: '25', pha: 'nước đá + CaCl2·6H2O' },
+        { t: '0', a: '40', pha: 'CaCl2·6H2O' },
+        { t: '30', a: '50,68', pha: 'CaCl2·6H2O' },
+        { t: '20', a: '58', pha: 'CaCl2·6H2O + CaCl2·2H2O' },
+        { t: '60', a: '62', pha: 'CaCl2·2H2O' },
+        { t: '100', a: '66', pha: 'CaCl2·2H2O' },
+      ],
+    },
+  ],
+};
+
+/** Điểm chuyển pha mà dung dịch đặc muối hơn cả hai hydrat: CaCl2·5H2O sinh ra từ CaCl2·6H2O ở 20 °C. */
+export const GIA2_PHAI = {
+  id: 'gia-6', soCauTu: 2, ten: 'GIẢ: 2 cấu tử, chuyển pha phía đặc', muoiA: 'CaCl2', muoiB: '', phaRan: {},
+  bang: [
+    {
+      id: 'gia-6-b', nhietDo: '', nguon: NGUON, donVi: 'pt',
+      dong: [
+        { t: '0', a: '0', pha: 'nước đá' },
+        { t: '-30', a: '25', pha: 'nước đá + CaCl2·6H2O' },
+        { t: '30', a: '50,68', pha: 'CaCl2·6H2O' },
+        { t: '20', a: '60', pha: 'CaCl2·6H2O + CaCl2·5H2O' },
+        { t: '10', a: '65', pha: 'CaCl2·5H2O + CaCl2·2H2O' },
+        { t: '60', a: '70', pha: 'CaCl2·2H2O' },
+      ],
+    },
+  ],
+};

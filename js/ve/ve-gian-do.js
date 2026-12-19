@@ -5,40 +5,23 @@ import { catDaGiac, choRongNhat, dienTich } from '../tinh/hinh-hoc.js';
 import { nhietDo, tenE, tenVung } from '../tinh/mo-ta.js';
 import { dsDinh, dsRanTrong, taoDoi, tpCua } from './canh.js';
 import { veLuoi } from './luoi.js';
-import { CHU, doChu, ngatNhan, xepNhan } from './nhan.js';
+import { datNhan, duongDi, gomNhan, MUC, NHAN, nhat, toMau, veDonBay, veM, veSoc, veTron, veVuong } from './nen-ve.js';
 
-const MUC = '#17211f';
-const NHAN = '#0d5c63';
 const DUT = { 'stroke-dasharray': '8 5' };
 
-/** Pha màu với trắng, t là phần màu còn lại. */
-export function nhat(hex, t) {
-  const v = [1, 3, 5].map((i) => Math.round(255 - (255 - parseInt(hex.slice(i, i + 2), 16)) * t));
-  return `#${v.map((x) => x.toString(16).padStart(2, '0')).join('')}`;
-}
-
-const duongDi = (ds, kin) => ds.map((p, i) => `${i ? 'L' : 'M'}${p.x.toFixed(1)} ${p.y.toFixed(1)}`).join('') + (kin ? 'Z' : '');
-
-/** Màu tô của một vùng; vùng hai chất rắn dùng sọc hai màu. ma: tiền tố id, tránh trùng giữa hai hình. */
+/** Màu tô của một vùng: { fill, soc? }. */
 export function toVung(v, lop, chat, ma) {
   if (v.loai === 'L') return { fill: nhat(chat.W.mau, 0.12) };
   if (v.loai === 'R') return { fill: '#e6e9e8' };
-  const mau = v.pha.map((k) => lop.ran.get(k).mau);
-  if (mau.length === 1) return { fill: nhat(mau[0], 0.24) };
-  const id = `${ma}-${mau.map((m) => m.slice(1)).join('-')}`;
-  return { fill: `url(#${id})`, soc: { id, mau } };
+  return toMau(v.pha.map((k) => lop.ran.get(k).mau), ma);
 }
-
-export const veSoc = ({ id, mau }) =>
-  s('pattern', { id, width: 12, height: 12, patternUnits: 'userSpaceOnUse', patternTransform: 'rotate(45)' },
-    s('rect', { width: 12, height: 12, fill: nhat(mau[0], 0.28) }), s('rect', { width: 6, height: 12, fill: nhat(mau[1], 0.28) }));
 
 /**
  * canh: { tg, kn, khung: {x0,y0,x1,y1}, lop: [{ dn, ran, nhietDo }], chat: { A, B, W: { congThuc, ten, mau } }, tranh: [hộp không được ghi chữ đè lên] }
- * tuy: { luoi, nhan, coChu, nhanKeo: { khóa: {dx, dy} } (theo phần của cỡ hình), chon, M, ma, nhanCu (Map, đang kéo thì dùng lại chỗ cũ) }
+ * tuy: { luoi, nhan, coChu, nhanKeo: { khóa: {dx, dy} } (theo phần của cỡ hình), chon, M, donBay (vị trí là { a, b }), ma, nhanCu (Map, đang kéo thì dùng lại chỗ cũ) }
  * Trả về { cacLop: [SVG], nhan: Map khóa → nhãn đã đặt }.
  */
-export function veGianDo({ tg, kn, khung, lop, chat, tranh = [] }, { luoi = true, nhan = true, coChu = 13, nhanKeo = {}, chon = null, M = null, ma = 'soc', nhanCu = null }) {
+export function veGianDo({ tg, kn, khung, lop, chat, tranh = [] }, { luoi = true, nhan = true, coChu = 13, nhanKeo = {}, chon = null, M = null, donBay = null, ma = 'soc', nhanCu = null }) {
   const doi = taoDoi(tg, kn);
   const td = toaDoDinh(tg);
   const dinh3 = ['trai', 'phai', 'tren'].map((v) => kn.toi(td[v]));
@@ -69,19 +52,18 @@ export function veGianDo({ tg, kn, khung, lop, chat, tranh = [] }, { luoi = true
   // Điểm
   const diem = [];
   const cham = [];
-  const tron = (q, r, tt) => diem.push(s('circle', { cx: q.x.toFixed(1), cy: q.y.toFixed(1), r, ...tt }));
   for (const lp of [phu, chinh]) {
     if (!lp) continue;
     for (const d of lp.dn.diem) {
       const q = doi(d);
       const hai = d.pha.length === 2;
-      tron(q, hai ? 4.8 : 3.2, hai ? { fill: lp === phu ? '#fff' : MUC, stroke: lp === phu ? MUC : '#fff', 'stroke-width': 1.6 }
-        : { fill: '#fff', stroke: lp.ran.get(d.pha[0]).mau, 'stroke-width': 2 });
+      diem.push(veTron(q, hai ? 4.8 : 3.2, hai ? { fill: lp === phu ? '#fff' : MUC, stroke: lp === phu ? MUC : '#fff', 'stroke-width': 1.6 }
+        : { fill: '#fff', stroke: lp.ran.get(d.pha[0]).mau, 'stroke-width': 2 }));
       cham.push({ ...q, r: hai ? 6 : 4 });
     }
   }
   const vuong = (q, mau) => {
-    diem.push(s('rect', { x: (q.x - 4.5).toFixed(1), y: (q.y - 4.5).toFixed(1), width: 9, height: 9, fill: mau || '#fff', stroke: MUC, 'stroke-width': 1.2 }));
+    diem.push(veVuong(q, mau));
     cham.push({ ...q, r: 7 });
   };
   const ranTrong = dsRanTrong(lop, chat);
@@ -89,7 +71,7 @@ export function veGianDo({ tg, kn, khung, lop, chat, tranh = [] }, { luoi = true
   const cacDinh = dsDinh(tg, kn, lop, chat);
   for (const d of cacDinh) {
     if (d.k === 'W') {
-      tron(d.q, 5, { fill: chat.W.mau, stroke: '#fff', 'stroke-width': 1.6 });
+      diem.push(veTron(d.q, 5, { fill: chat.W.mau, stroke: '#fff', 'stroke-width': 1.6 }));
       cham.push({ ...d.q, r: 7 });
     } else vuong(d.q, d.loai === 'ran' ? lop[d.lop].ran.get(d.khoa).mau : null);
   }
@@ -106,22 +88,11 @@ export function veGianDo({ tg, kn, khung, lop, chat, tranh = [] }, { luoi = true
     } else if (chon.loai === 'noi') {
       noiBat.push(s('path', { ...tt, d: duongDi([doi(chon.vat.tu), doi(chon.vat.den)]), 'stroke-width': 8, 'stroke-opacity': 0.28 }));
     }
-    if (chon.loai !== 'vung') {
-      const q = kn.toi(sangXY(tg, chon.tp));
-      noiBat.push(s('circle', { cx: q.x.toFixed(1), cy: q.y.toFixed(1), r: 10, fill: 'none', stroke: NHAN, 'stroke-width': 2.5 }));
-    }
+    if (chon.loai !== 'vung') noiBat.push(veTron(kn.toi(sangXY(tg, chon.tp)), 10, { fill: 'none', stroke: NHAN, 'stroke-width': 2.5 }));
   }
 
   // Nhãn
-  const ds = [];
-  const them = (khoa, chu, neo, tt = {}) => {
-    const co = tt.co || coChu;
-    const dong = tt.daGiac || khoa.startsWith('vung-') ? ngatNhan(chu, co, co * 11) : [chu];
-    const n = { khoa, dong, neo, co, rong: Math.max(...dong.map((d) => doChu(d, co, tt.dam))) + 4, cao: co * 1.3 * dong.length, uuTien: 10, ...tt };
-    const k = nhanKeo[khoa];
-    if (k) n.keo = { dx: k.dx * kn.k0, dy: k.dy * kn.k0 };
-    ds.push(n);
-  };
+  const { ds, them } = gomNhan({ kn, coChu, nhanKeo });
   const trongKhung = (q) => q.x >= khung.x0 && q.x <= khung.x1 && q.y >= khung.y0 && q.y <= khung.y1;
   const HUONG_DINH = { trai: [112, 135, 90, 67, 157, 45, 180], phai: [67, 45, 90, 112, 22, 135, 0], tren: [-90, -67, -112, -45, -135, 0, 180] };
   for (const d of cacDinh) if (trongKhung(d.q)) them(`dinh-${d.k}`, ten[d.k], d.q, { dam: true, co: coChu + 1, uuTien: 100, huong: HUONG_DINH[d.vt] });
@@ -131,6 +102,12 @@ export function veGianDo({ tg, kn, khung, lop, chat, tranh = [] }, { luoi = true
       cham.push({ ...q, r: 8 });
       them('M', 'M', q, { dam: true, co: coChu + 1, uuTien: 95 });
     }
+  }
+  // Điểm hai pha đã có nhãn riêng thì đòn bẩy không ghi thêm nhãn trùng.
+  const db = veDonBay(donBay, doi);
+  for (const d of db.diem) {
+    cham.push({ ...d.q, r: 7 });
+    if (trongKhung(d.q) && !(nhan && /^E/.test(d.ky))) them(`db-${d.ky}`, d.ky, d.q, { dam: true, uuTien: 94 });
   }
   if (nhan) {
     lop.forEach((lp, i) => {
@@ -152,41 +129,16 @@ export function veGianDo({ tg, kn, khung, lop, chat, tranh = [] }, { luoi = true
       if (manh && dienTich(manh) > 60) them(khoa, chu, manh[0], { daGiac: manh, ngoai: dinh3, uuTien: 50 + Math.min(20, dienTich(manh) / 4000) });
     }
   }
-  let dat;
-  if (nhanCu) {
-    // Đang kéo hoặc phóng: nhãn đi theo hình, xếp lại sau khi buông tay.
-    dat = ds.flatMap((n) => {
-      const c = nhanCu.get(n.khoa);
-      if (!c) return [];
-      const neo = c.daGiac ? kn.toi(c.neoGiay) : n.neo;
-      const p = c.daGiac ? kn.toi(c.giay) : { x: neo.x + c.x - c.neo.x, y: neo.y + c.y - c.neo.y };
-      return [{ ...n, neo, ...p, hop: { x0: p.x - n.rong / 2, x1: p.x + n.rong / 2, y0: p.y - n.cao / 2, y1: p.y + n.cao / 2 }, dayNoi: c.dayNoi }];
-    });
-  } else {
-    const doan = [];
-    for (const lp of lop) {
-      for (const n of lp.dn.nhanh) for (let i = 0; i + 1 < n.diem.length; i++) doan.push([doi(n.diem[i]), doi(n.diem[i + 1])]);
-      for (const n of lp.dn.noi) doan.push([doi(n.tu), doi(n.den)]);
-    }
-    for (let i = 0; i < 3; i++) doan.push([dinh3[i], dinh3[(i + 1) % 3]]);
-    dat = xepNhan(ds, { khung, hopCam: l.hop, cham, doan });
+  const doan = [...db.doan];
+  for (const lp of lop) {
+    for (const n of lp.dn.nhanh) for (let i = 0; i + 1 < n.diem.length; i++) doan.push([doi(n.diem[i]), doi(n.diem[i + 1])]);
+    for (const n of lp.dn.noi) doan.push([doi(n.tu), doi(n.den)]);
   }
-  const kq = new Map(dat.map((n) => [n.khoa, nhanCu ? { ...nhanCu.get(n.khoa), ...n, giay: nhanCu.get(n.khoa).giay, neoGiay: nhanCu.get(n.khoa).neoGiay } : { ...n, giay: kn.ve(n), neoGiay: kn.ve(n.neo) }]));
-  const kep = (x, a, b) => Math.min(b, Math.max(a, x));
-  const chuNhan = dat.map((n) => s('g', { 'data-nhan': n.khoa },
-    n.dayNoi && s('line', { x1: n.neo.x.toFixed(1), y1: n.neo.y.toFixed(1), x2: kep(n.neo.x, n.hop.x0, n.hop.x1).toFixed(1), y2: kep(n.neo.y, n.hop.y0 + 3, n.hop.y1 - 3).toFixed(1), stroke: '#6b7875', 'stroke-width': 1 }),
-    n.dong.map((chu, i) => s('text', { x: n.x.toFixed(1), y: (n.y + n.co * (0.36 + 1.3 * (i - (n.dong.length - 1) / 2))).toFixed(1), 'text-anchor': 'middle', 'font-size': n.co, 'font-weight': n.dam ? 650 : 400, fill: MUC,
-      stroke: '#fff', 'stroke-width': 3.5, 'stroke-opacity': 0.9, 'paint-order': 'stroke', 'stroke-linejoin': 'round' }, chu))));
-
-  const dauM = [];
-  if (M) {
-    const q = doi(M);
-    dauM.push(s('circle', { cx: q.x.toFixed(1), cy: q.y.toFixed(1), r: 6.5, fill: '#fff', stroke: NHAN, 'stroke-width': 2.5 }),
-      s('circle', { cx: q.x.toFixed(1), cy: q.y.toFixed(1), r: 2, fill: NHAN }));
-  }
+  for (let i = 0; i < 3; i++) doan.push([dinh3[i], dinh3[(i + 1) % 3]]);
+  const chu = datNhan(ds, { kn, nhanCu, khung, hopCam: l.hop, cham, doan });
   return {
     cacLop: [s('defs', {}, [...soc.values()].map(veSoc)), s('g', {}, vung), s('g', {}, l.duong), s('g', {}, duong), s('g', {}, noiBat),
-      s('g', {}, diem), s('g', {}, dauM), ...l.so, s('g', { 'font-family': CHU }, chuNhan)],
-    nhan: kq,
+      s('g', {}, diem), s('g', {}, db.ve), s('g', {}, M ? veM(doi(M)) : []), ...l.so, chu.ve],
+    nhan: chu.nhan,
   };
 }

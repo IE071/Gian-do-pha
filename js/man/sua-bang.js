@@ -1,15 +1,18 @@
-// Bảng nhập độ tan ở một nhiệt độ: gõ từng ô, dán cả bảng, báo lỗi ngay dưới dòng.
+// Bảng nhập độ tan: gõ từng ô, dán cả bảng, báo lỗi ngay dưới dòng.
+// Hệ 3 cấu tử: một nhiệt độ cho cả bảng, hai cột muối. Hệ 2 cấu tử: cột nhiệt độ và cột muối.
 import { h, thay, luaChon, oNhap } from '../giao-dien/dom.js';
 import { bieuTuong } from '../giao-dien/bieu-tuong.js';
 import { DON_VI } from '../tinh/don-vi.js';
 import { hienCongThuc } from '../tinh/cong-thuc.js';
 import { docSo, vietNguyen, vietSo } from '../tinh/lam-tron.js';
 import { kiemTraBang } from '../du-lieu/kiem-tra-bang.js';
+import { kiemTraBang2 } from '../du-lieu/kiem-tra-2ct.js';
 import { docPhaRan } from '../du-lieu/doc-pha-ran.js';
-import { capNhatPhaRan, khoaMuoi } from '../du-lieu/he.js';
+import { capNhatPhaRan, khoaMuoi, laHai } from '../du-lieu/he.js';
+import { KHOA_NUOC } from '../tinh/vung.js';
 
 const tieuDeCot = (donVi, ten) => (donVi === 'pt' ? `% ${ten}` : `${ten}, ${DON_VI[donVi].ngan}`);
-const dongTrong = () => ({ a: '', b: '', pha: '' });
+const NUOC_DA = { congThuc: 'nước đá' };
 
 /** khiDoi(): số liệu đã đổi, cần lưu. khiDan(chữ): người dùng dán cả bảng vào một ô. khiDoiNhiet(): nhiệt độ đổi. */
 export function bangNhap({ app, he, bang, khiDoi, khiDan, khiDoiNhiet }) {
@@ -19,6 +22,10 @@ export function bangNhap({ app, he, bang, khiDoi, khiDan, khiDoiNhiet }) {
   const dauBang = h('thead');
   const dsDong = [];
   let oPhaCuoi = null;
+  const hai = laHai(he);
+  const cotSo = hai ? ['t', 'a'] : ['a', 'b'];
+  const tenCot = { t: 'nhiệt độ', a: he.muoiA, b: he.muoiB };
+  const dongTrong = () => ({ ...Object.fromEntries(cotSo.map((k) => [k, ''])), pha: '' });
 
   const doi = () => {
     kiemTra();
@@ -28,7 +35,7 @@ export function bangNhap({ app, he, bang, khiDoi, khiDan, khiDoiNhiet }) {
   function oSo(dong, khoa) {
     return h('input', {
       type: 'text', class: 'so', inputmode: 'decimal', autocomplete: 'off', value: vietNguyen(dong.d[khoa]),
-      'aria-label': `Dòng ${dsDong.length + 1}, ${khoa === 'a' ? he.muoiA : he.muoiB}`,
+      'aria-label': `Dòng ${dsDong.length + 1}, ${tenCot[khoa]}`,
       oninput: (e) => {
         ghiVao(dong);
         dong.d[khoa] = docSo(e.target.value).giaTri ?? e.target.value.trim();
@@ -46,11 +53,10 @@ export function bangNhap({ app, he, bang, khiDoi, khiDan, khiDoiNhiet }) {
 
   function themDong(d) {
     const dong = { d };
-    dong.oA = oSo(dong, 'a');
-    dong.oB = oSo(dong, 'b');
+    dong.oSo = cotSo.map((k) => oSo(dong, k));
     dong.nuoc = h('td', { class: 'nuoc so' });
     dong.oPha = h('input', {
-      type: 'text', autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false', value: d.pha, placeholder: 'vd NaCl',
+      type: 'text', autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false', value: d.pha, placeholder: hai ? 'vd nước đá' : 'vd NaCl',
       'aria-label': `Dòng ${dsDong.length + 1}, pha rắn`,
       onfocus: () => { oPhaCuoi = dong; },
       oninput: (e) => { ghiVao(dong); d.pha = e.target.value; doi(); },
@@ -63,11 +69,11 @@ export function bangNhap({ app, he, bang, khiDoi, khiDan, khiDoiNhiet }) {
         if (e.key !== 'Enter') return;
         e.preventDefault();
         const sau = dsDong[dsDong.indexOf(dong) + 1];
-        sau?.[e.target === dong.oA ? 'oA' : e.target === dong.oB ? 'oB' : 'oPha'].focus();
+        if (sau) (sau.oSo[dong.oSo.indexOf(e.target)] || sau.oPha).focus();
       },
     },
     h('td', { class: 'c-tt so' }, String(dsDong.length + 1)),
-    h('td', { class: 'c-so' }, dong.oA), h('td', { class: 'c-so' }, dong.oB), dong.nuoc, h('td', {}, dong.oPha),
+    dong.oSo.map((o) => h('td', { class: 'c-so' }, o)), dong.nuoc, h('td', {}, dong.oPha),
     h('td', { class: 'c-xoa' }, h('button', {
       type: 'button', class: 'nut tron', 'aria-label': 'Xóa dòng',
       onclick: () => {
@@ -83,14 +89,13 @@ export function bangNhap({ app, he, bang, khiDoi, khiDan, khiDoiNhiet }) {
   }
 
   function veDau() {
-    const a = hienCongThuc(he.muoiA);
-    const b = hienCongThuc(he.muoiB);
-    thay(dauBang, h('tr', {}, h('th', { class: 'c-tt' }), h('th', { class: 'c-so' }, tieuDeCot(bang.donVi, a)),
-      h('th', { class: 'c-so' }, tieuDeCot(bang.donVi, b)), h('th', { class: 'c-nuoc' }, '% H₂O'), h('th', {}, 'Pha rắn'), h('th', { class: 'c-xoa' })));
+    const ten = (k) => (k === 't' ? 't, °C' : tieuDeCot(bang.donVi, hienCongThuc(k === 'a' ? he.muoiA : he.muoiB)));
+    thay(dauBang, h('tr', {}, h('th', { class: 'c-tt' }), cotSo.map((k) => h('th', { class: 'c-so' }, ten(k))),
+      h('th', { class: 'c-nuoc' }, '% H₂O'), h('th', {}, 'Pha rắn'), h('th', { class: 'c-xoa' })));
   }
 
   function veGoiY() {
-    const ds = Object.entries(he.phaRan);
+    const ds = [...(hai ? [[KHOA_NUOC, NUOC_DA]] : []), ...Object.entries(he.phaRan)];
     thay(goiY, ds.length > 0 && h('span', { class: 'phu' }, 'Bấm để thêm hoặc bỏ pha rắn ở dòng đang chọn:'),
       ds.map(([khoa, p]) => h('button', {
         type: 'button', class: 'nut nho', onpointerdown: (e) => e.preventDefault(),
@@ -99,15 +104,15 @@ export function bangNhap({ app, he, bang, khiDoi, khiDan, khiDoiNhiet }) {
           ghiVao(dong);
           const co = docPhaRan(dong.d.pha, he.phaRan).pha;
           const moi = co.some((x) => x.khoa === khoa) ? co.filter((x) => x.khoa !== khoa) : [...co, p];
-          dong.oPha.value = dong.d.pha = moi.map((x) => x.congThuc).join(' + ');
+          dong.oPha.value = dong.d.pha = moi.map((x) => (x.khoa === KHOA_NUOC ? NUOC_DA.congThuc : x.congThuc)).join(' + ');
           oPhaCuoi = dong;
           doi();
         },
-      }, hienCongThuc(p.congThuc))));
+      }, khoa === KHOA_NUOC ? NUOC_DA.congThuc : hienCongThuc(p.congThuc))));
   }
 
   function kiemTra() {
-    const kq = kiemTraBang(he, bang, app.bo());
+    const kq = (hai ? kiemTraBang2 : kiemTraBang)(he, bang, app.bo());
     const n = app.caiDat.soChuSo;
     for (const dong of dsDong) {
       const r = kq.dong[bang.dong.indexOf(dong.d)];
@@ -117,20 +122,27 @@ export function bangNhap({ app, he, bang, khiDoi, khiDan, khiDoiNhiet }) {
       // Dòng đang gõ dở thì chưa báo thiếu, chỉ báo số sai.
       const loi = (r?.loi || []).filter((l) => !dangGo || !/^Chưa/.test(l));
       const doiRa = tp && bang.donVi !== 'pt'
-        ? `= ${vietSo(tp.A, n)} % ${hienCongThuc(he.muoiA)}; ${vietSo(tp.B, n)} % ${hienCongThuc(he.muoiB)}; ${vietSo(tp.W, n)} % H₂O` : '';
+        ? `= ${vietSo(tp.A, n)} % ${hienCongThuc(he.muoiA)}; ${hai ? '' : `${vietSo(tp.B, n)} % ${hienCongThuc(he.muoiB)}; `}${vietSo(tp.W, n)} % H₂O` : '';
       dong.ghi.hidden = !loi.length && !doiRa;
       dong.ghi.classList.toggle('loi', loi.length > 0);
       dong.ghi.firstChild.textContent = loi.join('. ') || doiRa;
       dong.oPha.setAttribute('aria-invalid', String(loi.some((l) => /pha rắn|tạo được|nằm cân bằng/.test(l))));
     }
-    const chung = kq.loi.filter((l) => !/^Dòng \d+:/.test(l));
+    // Lỗi của riêng từng dòng đã ghi ngay dưới dòng đó, ở đây chỉ nêu lỗi chung của bảng.
+    const tungDong = new Set(kq.dong.flatMap((d) => d.loi.map((l) => `Dòng ${d.so}: ${l}`)));
+    const chung = kq.loi.filter((l) => !tungDong.has(l));
     const soLoi = kq.loi.length;
     const coDong = kq.dong.some((d) => !d.trong);
+    const dem = (ds, ten) => (ds.length ? `, ${ds.length} ${ten}` : '');
+    const diem = !soLoi && (hai
+      ? dem(kq.gd.baPha.filter((b) => b.loai === 'eutecti'), 'điểm eutecti') + dem(kq.gd.baPha.filter((b) => b.loai === 'chuyen'), 'điểm chuyển pha')
+      : `, ${kq.dangNhiet.haiPha.length} điểm hai pha rắn`);
+    oNuocDa.hidden = !hai || he.bang.some((b) => b.dong.some((d) => Number(docSo(d.a).giaTri) === 0 && docPhaRan(d.pha).pha.some((p) => p.khoa === KHOA_NUOC)));
     thay(tomTat,
       coDong && soLoi > 0 && h('div', { class: 'bao loi' }, h('p', {}, `Còn ${soLoi} lỗi, sửa xong mới vẽ được giản đồ.`),
         chung.length > 0 && h('ul', {}, chung.map((l) => h('li', {}, l)))),
       coDong && !soLoi && h('div', { class: 'bao tot' },
-        `Số liệu hợp lệ: ${kq.dong.filter((d) => !d.trong).length} dòng, ${kq.dangNhiet.haiPha.length} điểm hai pha rắn.`),
+        `Số liệu hợp lệ: ${kq.dong.filter((d) => !d.trong).length} dòng${diem}.`),
       coDong && kq.canhBao.length > 0 && h('div', { class: 'bao canh-bao' }, h('p', {}, 'Nên xem lại:'),
         h('ul', {}, kq.canhBao.map((l) => h('li', {}, l)))));
     return kq;
@@ -146,6 +158,13 @@ export function bangNhap({ app, he, bang, khiDoi, khiDan, khiDoiNhiet }) {
     kiemTra();
   }
 
+  // Điểm đông đặc của nước nguyên chất: app không tự thêm, người dùng bấm mới có.
+  const oNuocDa = h('div', { class: 'goi-y' }, h('button', { type: 'button', class: 'nut nho', onclick: () => {
+    bang.dong.unshift({ t: '0', a: '0', pha: NUOC_DA.congThuc });
+    veLai();
+    khiDoi();
+  } }, bieuTuong('cong', 16), 'Thêm dòng nước nguyên chất'), h('span', { class: 'phu' }, '0 °C, 0 % muối, nước đá: chỗ bắt đầu của đường nước đá'));
+
   const oNhiet = h('input', {
     type: 'text', inputmode: 'decimal', value: vietNguyen(bang.nhietDo), placeholder: 'vd 25', autocomplete: 'off',
     oninput: (e) => { bang.nhietDo = docSo(e.target.value).giaTri ?? e.target.value.trim(); doi(); khiDoiNhiet(); },
@@ -160,13 +179,13 @@ export function bangNhap({ app, he, bang, khiDoi, khiDan, khiDoiNhiet }) {
     },
   },
   h('div', { class: 'luoi-o' },
-    oNhap('Nhiệt độ, °C', oNhiet),
+    !hai && oNhap('Nhiệt độ, °C', oNhiet),
     oNhap('Đơn vị của số liệu', luaChon(Object.entries(DON_VI).map(([k, v]) => [k, v.ten]), bang.donVi, (v) => { bang.donVi = v; veLai(); khiDoi(); })),
     oNhap('Nguồn số liệu', h('input', {
       type: 'text', value: bang.nguon, placeholder: 'vd giáo trình, trang, bảng số',
       oninput: (e) => { bang.nguon = e.target.value; doi(); },
     }))),
-  h('table', { class: 'bang-nhap' }, dauBang, than), goiY, tomTat);
+  h('table', { class: 'bang-nhap' }, dauBang, than), goiY, oNuocDa, tomTat);
   veLai();
   return { el, veLai, kiemTra, oNhiet };
 }

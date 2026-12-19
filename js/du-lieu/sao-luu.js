@@ -1,6 +1,7 @@
 // Đóng gói toàn bộ dữ liệu thành một file JSON và đọc lại. Không tin nội dung file: ép kiểu từng trường.
 export const DINH_DANG = 'gian-do-pha';
-export const PHIEN_BAN = 1;
+// 2: thêm hệ 2 cấu tử (nhiệt độ ghi ở từng dòng) và cách làm tròn. Đọc được cả file bản 1.
+export const PHIEN_BAN = 2;
 
 export const dongGoi = ({ he = [], gianDo = [], caiDat = null }) => ({
   dinhDang: DINH_DANG, phienBan: PHIEN_BAN, xuatLuc: new Date().toISOString(), he, gianDo, caiDat,
@@ -12,8 +13,9 @@ const vat = (x) => (x && typeof x === 'object' && !Array.isArray(x) ? x : {});
 
 function docHe(h) {
   if (!chu(h?.id) || typeof h.muoiA !== 'string' || typeof h.muoiB !== 'string') return null;
+  const hai = h.soCauTu === 2;
   return {
-    id: chu(h.id), soCauTu: h.soCauTu === 2 ? 2 : 3, ten: chu(h.ten), muoiA: chu(h.muoiA), muoiB: chu(h.muoiB),
+    id: chu(h.id), soCauTu: hai ? 2 : 3, ten: chu(h.ten), muoiA: chu(h.muoiA), muoiB: hai ? '' : chu(h.muoiB),
     phaRan: Object.fromEntries(
       Object.entries(vat(h.phaRan)).map(([k, p]) => [k, { congThuc: chu(p?.congThuc), ten: chu(p?.ten), mau: chu(p?.mau), ...(p?.giuMau ? { giuMau: true } : {}) }]),
     ),
@@ -22,7 +24,7 @@ function docHe(h) {
       nhietDo: chu(b?.nhietDo),
       donVi: ['pt', 'g100', 'mol1000'].includes(b?.donVi) ? b.donVi : 'pt',
       nguon: chu(b?.nguon),
-      dong: mang(b?.dong).map((d) => ({ a: chu(d?.a), b: chu(d?.b), pha: chu(d?.pha) })),
+      dong: mang(b?.dong).map((d) => ({ ...(hai ? { t: chu(d?.t), a: chu(d?.a) } : { a: chu(d?.a), b: chu(d?.b) }), pha: chu(d?.pha) })),
     })),
     taoLuc: chu(h.taoLuc), suaLuc: chu(h.suaLuc),
   };
@@ -30,7 +32,7 @@ function docHe(h) {
 
 const docGianDo = (g) => (chu(g?.id) && chu(g.heId) && chu(g.ten) ? { ...structuredClone(g), id: chu(g.id), ten: chu(g.ten) } : null);
 
-/** Phần cài đặt đi theo file: bộ nguyên tử khối đã sửa và số chữ số. null nếu file không có. */
+/** Phần cài đặt đi theo file: bộ nguyên tử khối đã sửa, số chữ số và cách làm tròn. null nếu file không có. */
 function docCaiDat(c) {
   if (!c || typeof c !== 'object') return null;
   const ntk = vat(c.ntk);
@@ -38,6 +40,7 @@ function docCaiDat(c) {
   return {
     ntk: { bo: ntk.bo === 'iupac' ? 'iupac' : 'lop', suaLop: loc(ntk.suaLop), suaIupac: loc(ntk.suaIupac) },
     soChuSo: Number.isInteger(c.soChuSo) && c.soChuSo >= 0 && c.soChuSo <= 6 ? c.soChuSo : 2,
+    lamTron: c.lamTron === 'buoc' ? 'buoc' : 'hien',
   };
 }
 

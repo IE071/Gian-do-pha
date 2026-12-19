@@ -7,7 +7,7 @@ App riêng cho một sinh viên kỹ thuật hóa học học Công nghệ muố
 - Nói và viết giao diện bằng tiếng Việt, báo cáo ngắn gọn. Chỗ chưa rõ thì hỏi.
 - Không bịa, không suy ra số liệu độ tan. App không có sẵn số liệu. Chỉ nội suy thẳng giữa hai điểm liền nhau trong cùng bảng và ghi rõ là nội suy. Nhiệt độ không có bảng thì báo không vẽ được.
 - Số liệu giả chỉ nằm trong `test/du-lieu-gia.js`, ghi rõ là giả, app không được nạp.
-- Làm theo giai đoạn. Xong một giai đoạn: chạy test, commit, chỉ cách mở app rồi DỪNG chờ người dùng thử.
+- Làm theo giai đoạn. Xong một giai đoạn: chạy test, cập nhật `CLAUDE.md` và `TIENDO.md`, commit, chỉ cách mở app rồi DỪNG chờ người dùng thử.
 - HTML/CSS/JS thuần, không thư viện, không bước build, không gọi ra mạng. Máy không có Node, npm, Python. Đường dẫn trong app luôn tương đối (chạy dưới thư mục con của GitHub Pages).
 - Commit bằng tên chung đã đặt trong repo, không đưa email thật vào commit hay file. Không push nếu chưa được yêu cầu.
 - Tiết kiệm token: chỉ đọc file liên quan; kiểm tra tính toán bằng test; chỉ mở trình duyệt khi cần xem giao diện.
@@ -18,16 +18,22 @@ App riêng cho một sinh viên kỹ thuật hóa học học Công nghệ muố
 - Trước mỗi commit có đổi file app: `powershell -NoProfile -ExecutionPolicy Bypass -File cong-cu/dong-goi.ps1` để ghi danh sách file và mã phiên bản vào `sw.js` (test sẽ báo nếu quên).
 
 ## Bản đồ file
-- `js/tinh/`: tính toán thuần, không đụng giao diện. `phan-so` (số hữu tỉ BigInt), `lam-tron` (làm tròn, viết số, đọc số), `cong-thuc`, `nguyen-tu-khoi`, `ten-chat`, `don-vi`, `toa-do` (tam giác ↔ thành phần), `hinh-hoc`, `vung` (chia vùng, trạng thái), `mo-ta` (lời giải thích).
-- `js/du-lieu/`: `he` (cấu trúc hệ, bảng), `kiem-tra-bang` (báo lỗi, dựng đẳng nhiệt), `doc-bang` (dán bảng), `doc-pha-ran`, `gian-do` (cấu trúc giản đồ lưu), `kho` (IndexedDB), `sao-luu` (file JSON).
-- `js/ve/`: `ve-gian-do` (dựng SVG), `luoi`, `nhan` (xếp nhãn), `canh` (tìm vật dưới con trỏ), `khung-nhin` (phóng, kéo), `cu-chi`, `xuat-png`.
-- `js/man/`: từng màn hình. `js/giao-dien/`: `dom`, `bieu-tuong`, `hop-thoai`. `js/ung-dung.js`: trạng thái chung và lưu. `js/app.js`: điều hướng.
+- `js/tinh/`: tính toán thuần, không đụng giao diện. `phan-so` (số hữu tỉ BigInt), `lam-tron` (làm tròn, viết số, đọc số), `cong-thuc`, `nguyen-tu-khoi`, `ten-chat`, `don-vi`, `hinh-hoc`.
+  - 3 cấu tử: `toa-do` (tam giác ↔ thành phần), `vung` (chia vùng, trạng thái), `mo-ta` (lời giải thích), `pha-3ct` (các pha tại một điểm).
+  - 2 cấu tử: `truc-2ct` (trục nhiệt độ – %), `vung-2ct` (nhánh, điểm ba pha, vùng, pha tại một điểm), `mo-ta-2ct`.
+  - Đòn bẩy chung: `don-bay` (giải từng bước, hai chế độ làm tròn, cân bằng), `pha-don-bay` (lấy các pha cho đòn bẩy từ giản đồ).
+- `js/du-lieu/`: `he` (cấu trúc hệ, bảng), `kiem-tra-bang` (báo lỗi, dựng đẳng nhiệt), `kiem-tra-2ct` (kiểm tra, gộp bảng 2 cấu tử), `doc-bang` (dán bảng, bảng ngang), `doc-pha-ran`, `gian-do` (cấu trúc giản đồ lưu, dựng lớp vẽ), `kho` (IndexedDB), `sao-luu` (file JSON).
+- `js/ve/`: `nen-ve` (phần vẽ chung: màu, điểm, nhãn, đòn bẩy), `ve-gian-do` (tam giác), `ve-2ct` và `truc` (nhiệt độ – %), `luoi`, `nhan` (xếp nhãn), `canh` / `canh-2ct` (tìm vật dưới con trỏ), `khung-nhin` (phóng, kéo), `cu-chi`, `xuat-png`.
+- `js/man/`: từng màn hình. Màn giản đồ: `gian-do` (chung) gọi `hinh-3ct` hoặc `hinh-2ct` (phần riêng từng loại hệ, cùng bộ hàm); `thong-tin` (khối thông tin, chú thích), `loi-giai` (khối lời giải đòn bẩy), `giang-giai` (vì sao đòn bẩy ngược, tọa độ), `xuat-anh`.
+- `js/giao-dien/`: `dom`, `bieu-tuong`, `hop-thoai`, `bieu-thuc` (vẽ phân số, chỉ số dưới trong lời giải). `js/ung-dung.js`: trạng thái chung và lưu. `js/app.js`: điều hướng.
 - `css/`: `nen`, `khung`, `so-lieu`, `gian-do`. `cong-cu/`: script PowerShell. `test/`: thêm file test thì thêm tên vào `test/chay.js`.
 
 ## Quy ước code
 - Tên biến, hàm, file: tiếng Việt không dấu. Chú thích và chữ giao diện: có dấu.
 - Mọi số hiện ra đi qua `PhanSo` và `vietSo` (nửa lên, dấu phẩy thập phân). Số thực JS chỉ dùng để vẽ.
 - Thành phần điểm là `{ a, b }` = % khối lượng muối A, B; nước là phần còn lại. Ở `PhanSo` là `{ A, B, W }`.
+- Hệ 2 cấu tử: `soCauTu: 2`, `muoiB: ''`, dòng bảng `{ t, a, pha }`, điểm M `{ a, t }`. Hàm nào cần phân biệt thì dùng `laHai(he)`.
+- Chuỗi công thức trong lời giải: `{tử|mẫu}` là phân số, `m_{L}` là chỉ số dưới.
 - Pha rắn nhận diện bằng `khoaChat(congThuc)`, không so chuỗi công thức.
 - Màu theo thứ tự cố định trong `he.js`, đã kiểm tra cho người mù màu. Chữ luôn màu mực, không dùng màu của pha.
 - Dữ liệu người dùng luôn vào trang bằng text node (`h`, `s` trong `dom.js`), không dùng innerHTML.

@@ -7,15 +7,15 @@ export const DON_VI = {
   mol1000: { ten: 'mol muối / 1000 mol nước', ngan: 'mol/1000 mol nước' },
 };
 
-/** a, b theo đơn vị của bảng → { A, B, W } là % khối lượng (PhanSo, tổng đúng 100). M = { A, B, W } khối lượng mol. */
+/** a, b theo đơn vị của bảng → { A, B, W } là % khối lượng (PhanSo, tổng đúng 100). M = { A, B, W } khối lượng mol. Hệ 2 cấu tử thì b = 0. */
 export function sangPhanTram(a, b, donVi, M) {
   const x = PhanSo.tao(a);
   const y = PhanSo.tao(b);
   if (donVi === 'pt') return { A: x, B: y, W: PhanSo.TRAM.tru(x).tru(y) };
   const mol = donVi === 'mol1000';
   const mW = mol ? PhanSo.tao(M.W).nhan(1000) : PhanSo.TRAM;
-  const mA = mol ? x.nhan(M.A) : x;
-  const mB = mol ? y.nhan(M.B) : y;
+  const mA = mol && !x.laKhong() ? x.nhan(M.A) : x;
+  const mB = mol && !y.laKhong() ? y.nhan(M.B) : y;
   const tong = mA.cong(mB).cong(mW);
   const pt = (m) => m.nhan(100).chia(tong);
   return { A: pt(mA), B: pt(mB), W: pt(mW) };

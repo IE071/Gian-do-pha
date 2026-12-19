@@ -1,4 +1,4 @@
-// Công cụ và cài đặt: tính khối lượng mol, bộ nguyên tử khối, số chữ số sau dấu phẩy.
+// Công cụ và cài đặt: tính khối lượng mol, bộ nguyên tử khối, cách làm tròn.
 import { h, luaChon, nhomChon, oNhap, thay } from '../giao-dien/dom.js';
 import { thongBao } from '../giao-dien/hop-thoai.js';
 import { app } from '../ung-dung.js';
@@ -100,10 +100,14 @@ export function manCongCu() {
         h('div', { class: 'luoi-nt' }, ds.map(oNguyenTo)),
         Object.keys(sua).length > 0 && h('div', {}, h('button', { type: 'button', class: 'nut nho', onclick: () => ghiSua({}) }, 'Bỏ mọi chỗ đã sửa')),
         themNt),
-      h('section', { class: 'the ds' }, h('h2', { style: 'margin:0' }, 'Làm tròn khi hiện số'),
+      h('section', { class: 'the ds' }, h('h2', { style: 'margin:0' }, 'Làm tròn'),
         h('div', { class: 'luoi-o' }, oNhap('Số chữ số sau dấu phẩy', luaChon([0, 1, 2, 3, 4, 5, 6].map((x) => [String(x), String(x)]), String(app.caiDat.soChuSo),
           async (v) => { await app.luuCaiDat({ soChuSo: Number(v) }); ve(); }))),
-        h('p', { class: 'phu', style: 'margin:0' }, `Làm tròn nửa lên, vd 0,235 thành ${vietSo('0.235', app.caiDat.soChuSo)}. App vẫn giữ số đầy đủ để tính.`)),
+        h('div', { class: 'ds' }, h('h3', { style: 'margin:0' }, 'Khi giải đòn bẩy'),
+          nhomChon([['hien', 'Chỉ làm tròn khi hiện số'], ['buoc', 'Làm tròn từng bước']], app.caiDat.lamTron, async (v) => { await app.luuCaiDat({ lamTron: v }); ve(); }, 'Cách làm tròn')),
+        h('p', { class: 'phu', style: 'margin:0' }, `Làm tròn nửa lên, vd 0,235 thành ${vietSo('0.235', app.caiDat.soChuSo)}. `,
+          app.caiDat.lamTron === 'buoc' ? 'Mỗi kết quả làm tròn rồi mới dùng để tính tiếp, như bấm máy trên lớp; bước kiểm tra cân bằng sẽ báo độ lệch do làm tròn.'
+            : 'App giữ số đầy đủ để tính, chỉ làm tròn khi viết ra, nên cân bằng luôn khớp.')),
     ].filter(Boolean));
     if (canDien) oGt.focus();
   }

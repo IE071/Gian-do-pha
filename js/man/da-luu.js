@@ -3,7 +3,7 @@ import { h, taiVe } from '../giao-dien/dom.js';
 import { bieuTuong } from '../giao-dien/bieu-tuong.js';
 import { hoiChu, hoiLai, moHop, thongBao } from '../giao-dien/hop-thoai.js';
 import { app } from '../ung-dung.js';
-import { bangTheoNhietDo, capNhatPhaRan, tenHe, vietNhietDo } from '../du-lieu/he.js';
+import { bangTheoNhietDo, capNhatPhaRan, laHai, tenHe, vietNhietDo } from '../du-lieu/he.js';
 import { chuanGianDo } from '../du-lieu/gian-do.js';
 import { docGoi, dongGoi, timTrung } from '../du-lieu/sao-luu.js';
 import { TEN_KIEU } from '../tinh/toa-do.js';
@@ -18,8 +18,11 @@ async function moGianDo(g) {
   location.hash = '#/gian-do';
 }
 
+/** Phần cài đặt đi theo file sao lưu. */
+const caiDatDiTheo = () => ({ ntk: app.caiDat.ntk, soChuSo: app.caiDat.soChuSo, lamTron: app.caiDat.lamTron });
+
 function xuatFile() {
-  const goi = dongGoi({ he: app.he, gianDo: app.gianDo, caiDat: { ntk: app.caiDat.ntk, soChuSo: app.caiDat.soChuSo } });
+  const goi = dongGoi({ he: app.he, gianDo: app.gianDo, caiDat: caiDatDiTheo() });
   taiVe(new Blob([JSON.stringify(goi, null, 1)], { type: 'application/json' }), `gian-do-pha ${new Date().toISOString().slice(0, 10)}.json`);
   thongBao(`Đã xuất ${app.he.length} hệ và ${app.gianDo.length} giản đồ ra file`);
 }
@@ -38,7 +41,7 @@ async function nhapFile(tep, veLai) {
   }
   const trung = timTrung({ he: app.he, gianDo: app.gianDo }, goi);
   const soTrung = trung.he.length + trung.gianDo.length;
-  const cdMay = { ntk: app.caiDat.ntk, soChuSo: app.caiDat.soChuSo };
+  const cdMay = caiDatDiTheo();
   const khacCaiDat = goi.caiDat && JSON.stringify(goi.caiDat) !== JSON.stringify(cdMay);
   let layCaiDat = khacCaiDat && !app.he.length; // máy mới thì lấy luôn cài đặt trong file
   let cach = 'file';
@@ -51,7 +54,7 @@ async function nhapFile(tep, veLai) {
       soTrung > 0 && h('div', {}, h('h3', {}, `${soTrung} mục đã có trên máy nhưng nội dung khác`),
         chon('file', 'Lấy bản trong file'), chon('may', 'Giữ bản đang có trên máy')),
       khacCaiDat && h('label', { class: 'chon' }, h('input', { type: 'checkbox', checked: layCaiDat, onchange: (e) => { layCaiDat = e.target.checked; } }),
-        'Lấy cả bộ nguyên tử khối và số chữ số sau dấu phẩy trong file'),
+        'Lấy cả bộ nguyên tử khối và cách làm tròn trong file'),
       h('p', { class: 'phu' }, 'Các mục khác trên máy vẫn giữ nguyên.')],
     nut: [{ chu: 'Thôi', viec: () => null }, { chu: 'Nhập', loai: 'chinh', viec: () => true }],
   });
@@ -83,11 +86,12 @@ export function manDaLuu() {
       h('h1', {}, 'Giản đồ đã lưu'),
       ds.length ? h('ul', { class: 'ds' }, ds.map((g) => {
         const he = app.timHe(g.heId);
-        const bang = he ? bangTheoNhietDo(he).filter((b) => g.bangId?.includes(b.id)) : [];
+        const hai = he && laHai(he);
+        const bang = he && !hai ? bangTheoNhietDo(he).filter((b) => g.bangId?.includes(b.id)) : [];
         return h('li', { class: 'the' },
           h('div', {}, h('div', { class: 'ten' }, g.ten),
             h('div', { class: 'phu' }, [he ? tenHe(he) : 'hệ đã bị xóa', bang.map((b) => vietNhietDo(b.nhietDo)).join(' và '),
-              `tam giác ${(TEN_KIEU[g.tamGiac?.kieu] || '').toLowerCase()}`, ngay(g.suaLuc)].filter(Boolean).join(' · '))),
+              hai ? 'nhiệt độ theo % muối' : `tam giác ${(TEN_KIEU[g.tamGiac?.kieu] || '').toLowerCase()}`, ngay(g.suaLuc)].filter(Boolean).join(' · '))),
           h('div', { class: 'hang-nut' },
             h('button', { type: 'button', class: 'nut nho chinh', disabled: !he, onclick: () => moGianDo(g) }, 'Mở'),
             h('button', { type: 'button', class: 'nut nho', onclick: async () => {

@@ -5,7 +5,7 @@ import { layBo, MAC_DINH_NTK } from './tinh/nguyen-tu-khoi.js';
 import { thongBao } from './giao-dien/hop-thoai.js';
 import { sauMotLuc } from './giao-dien/dom.js';
 
-const CAI_DAT = { id: 'chung', ntk: MAC_DINH_NTK, soChuSo: 2, phien: null };
+const CAI_DAT = { id: 'chung', ntk: MAC_DINH_NTK, soChuSo: 2, lamTron: 'hien', phien: null };
 
 const baoLoi = (e) => thongBao(`Chưa lưu được: ${e.message}`, { loi: true });
 const thay = (ds, vat) => {
