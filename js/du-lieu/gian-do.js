@@ -17,10 +17,11 @@ export const khoaDinh = (tg) => (tg.kieu === 'vuong' ? `vuong-${tg.gocVuong}` : 
 /** Bản sạch của một giản đồ, đọc được cả file cũ hoặc thiếu trường. */
 /** Bài tập đang làm: { dang, de: { ô: chuỗi }, dv, mo }, null nếu chưa chọn. */
 function chuanBai(b) {
-  if (!b || typeof b.dang !== 'string' || !b.dang) return null;
+  const chuoi = (v) => (typeof v === 'string' && v ? v : null);
+  if (!b || typeof b !== 'object' || (!chuoi(b.dang) && !chuoi(b.tac))) return null;
   const de = Object.fromEntries(Object.entries(b.de && typeof b.de === 'object' ? b.de : {})
     .filter(([, v]) => typeof v === 'string' || Number.isFinite(v)).map(([k, v]) => [k, String(v)]));
-  return { dang: b.dang, de, dv: KHOI_LUONG[b.dv] ? b.dv : 'g', mo: b.mo === true };
+  return { dang: chuoi(b.dang), tac: chuoi(b.tac), dung: chuoi(b.dung), tim: chuoi(b.tim), de, dv: KHOI_LUONG[b.dv] ? b.dv : 'g', mo: b.mo === true };
 }
 
 export function chuanGianDo(g = {}) {

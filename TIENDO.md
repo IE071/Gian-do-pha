@@ -3,7 +3,7 @@
 ## Giai đoạn (thứ tự mới người dùng đưa ngày 17/12/2026, thay thứ tự cũ)
 1. **Nhập số liệu, giản đồ 3 cấu tử, lưu, phóng to**: xong, người dùng đã xác nhận.
 2. **Giản đồ 2 cấu tử và đòn bẩy**: xong, người dùng đã duyệt.
-3. **Dạng bài tập**: đã làm xong, test đạt 225/0. CHỜ NGƯỜI DÙNG THỬ rồi mới sang giai đoạn 4.
+3. **Dạng bài tập**: bản đầu đã commit (ccdf39a). Người dùng thử xong, gửi yêu cầu bổ sung ngày 19/12/2026: làm lại theo bộ tên chung, đề bằng lời, lời giải 5 bước, kiểm tra chéo, thêm chế độ luyện. Kế hoạch 4 phần đã duyệt ("Duyệt, làm phần 1."); Phần 1 xong, chờ người dùng thử. Xem mục "Giai đoạn 3b" cuối file.
 4. **Chế độ học và luyện**, hướng dẫn GitHub Pages và cài điện thoại: chưa làm. Cần mô tả quy trình trên lớp trước.
 
 Mỗi giai đoạn xong: chạy test, cập nhật CLAUDE.md và file này, commit, chỉ cách thử, dừng chờ.
@@ -103,7 +103,7 @@ Vẽ và màn hình
 Test: số giả có dạng eutecti đơn giản, hydrat không bền kèm độ tan giảm theo nhiệt độ, hydrat bền; đòn bẩy 2 và 3 pha ở cả hai chế độ làm tròn.
 
 ## Việc kế tiếp
-- Chờ người dùng thử giai đoạn 2 và báo lỗi. Sau đó làm giai đoạn 3 (dạng bài tập).
+- Chờ người dùng thử Phần 1 của giai đoạn 3b. Sau đó làm Phần 2 (các dạng mới, xem mục "Giai đoạn 3b").
 - Nhãn vùng quá hẹp nằm ngoài vùng, có dây dẫn; khi có đòn bẩy, nhãn có thể nằm trên đoạn đòn bẩy (chữ có viền trắng nên vẫn đọc được). Người dùng kéo nhãn được.
 
 ## Đang chờ người dùng (không bắt buộc)
@@ -131,3 +131,57 @@ Quyết định kỹ thuật thêm ở giai đoạn 3
 - Giao điểm viết thành hệ hai ẩn như bấm máy (phương trình hai đường, nghiệm); nằm giữa hai dòng số liệu thì ghi là nội suy thẳng.
 - Bảng trong lời giải: cột có chữ thì xuống dòng, cột số căn phải; bảng diễn biến giữ cột đủ rộng, màn hẹp thì vuốt ngang.
 - `cong-cu/chay-test.ps1` đôi khi báo "đang chạy" ở lần chạy ngay sau `dong-goi.ps1` (trình duyệt ẩn khởi động chậm); chạy lại là ra kết quả.
+
+## Giai đoạn 3b: làm lại dạng bài, thêm chế độ luyện (yêu cầu 19/12/2026, ĐÃ DUYỆT, PHẦN 1 XONG)
+Yêu cầu (tóm từ tin người dùng)
+- Một bộ tên dạng bài chung cho 2 và 3 cấu tử, cùng thứ tự, cùng kiểu đề, cùng 5 bước lời giải. Dạng chỉ có ở một loại hệ vẫn hiện, ghi "chỉ có ở hệ 2/3 cấu tử" kèm lý do, không cho chọn.
+- Mỗi bài ghép từ: thao tác (bay hơi, thêm nước, thêm muối, trộn, đổi nhiệt độ, đun tới điểm chuyển) + điều kiện dừng (vừa bão hòa, cả hệ đạt % cho trước, muối thứ hai bắt đầu kết tinh, tới điểm cho trước, lượng tinh thể cho trước, tan hết, cạn, thu nhiều nhất) + cần tìm (lượng nước, lượng muối, trạng thái và lượng từng pha, nhiệt độ, thao tác cần dùng). Tổ hợp không làm được thì nói vì sao, không ép ra số.
+- Đề bằng lời kiểu thầy cô hiện trước lời giải, cả 3 cấu tử. Mẫu: "Cho hệ ban đầu m0 (90 °C, 20%), khối lượng 100 kg. Tính lượng nước bay hơi khi đẳng nhiệt ở 90 °C đến KNO3 vừa bão hòa."
+- Lời giải 5 bước bằng lời dễ hiểu, công thức ghi cạnh tên khoáng: (1) điểm đầu ở đâu, vùng nào, trạng thái gì; (2) thao tác đưa điểm hệ đi theo đường nào; (3) giao với đường hay cạnh nào, vì sao dừng ở đó; (4) đòn bẩy: công thức, thay số, kết quả; (5) kết luận: có những pha nào, mỗi pha bao nhiêu. Vẽ đường đi.
+- Kiểm tra chéo: mỗi đáp số đòn bẩy giải lại bằng đặt ẩn và cân bằng khối lượng từng chất; hiện kết quả, lệch thì báo.
+- Chế độ luyện: ra đề ngẫu nhiên từ tổ hợp hợp lệ và số liệu đã nhập, đề bằng lời, đáp số hợp lệ; chấm từng bước, chỉ bước sai, xem lời giải 5 bước; chọn loại hệ, dạng, độ khó.
+- Đề mẫu (số liệu người dùng tự nhập, thiếu thì báo thiếu gì): KNO3–H2O: bay hơi 90 °C tới vừa bão hòa (m0 90 °C 20 % 100 kg); N0 (80 °C, 50 %) làm lạnh tới 15 °C; cô 90 °C tới cả hệ 90 %; P0 (40 °C, 70 %) thêm nước tới 30 %; thêm nước tới vừa bão hòa; bay hơi tới bắt đầu kết tinh. NaCl–H2O: (40 °C, 40 %) 100 kg làm lạnh tới −21,2 °C, hai trường hợp. Na2SO4–H2O: đun 100 kg Na2SO4·10H2O tới điểm chuyển, lượng Na2SO4 khan. NaCl–Na2SO4–H2O: hệ 1 (5 % NaCl, 10 % Na2SO4) — điểm 4 gồm gì, cần cô, pha loãng hay thêm gì để 1 → 4; thêm Na2SO4 khan vào 100 kg hệ 1 để thu nhiều Na2SO4·10H2O nhất (NaCl không đổi: lượng thêm = m_NaCl / %NaCl tại giao điểm − m hệ). Hệ có K2SO4 và muối kép: bay hơi tới A4 (trên cạnh K2SO4–muối kép hay trong tam giác ba pha, có nằm trên đường bay hơi không; muối kép tan không tương hợp thì ghi đoạn K2SO4 tan lại ở điểm bất biến); bay hơi tới A2 bão hòa K2SO4 (tự tìm nếu đề không cho, báo mâu thuẫn nếu A2 lệch đường). So sánh phương án thu Na2SO4 khan từ 1000 kg dung dịch bão hòa 25 °C: làm lạnh 5 °C thu Glauber rồi sấy; đun 40 °C bay hơi chân không; thêm NaCl. Bài này chỉ để đối chiếu khi có số liệu cùng nguồn, không làm số liệu mặc định.
+
+Kết quả rà phần đã làm
+- Hai danh sách riêng (10 dạng 2 cấu tử, 8 dạng 3 cấu tử), dạng 3 cấu tử gộp nhiều câu. Không có đề bằng lời; số bước và tên bước mỗi dạng một kiểu; lời giải 3 cấu tử mở đầu bằng "Đặt x = %A, y = %B", "cắt đoạn nối E và S".
+- Đòn bẩy chỉ có bảng cộng các pha để kiểm cân bằng, chưa có cách đặt ẩn độc lập. Trộn 2 cấu tử chỉ hai phần.
+- Đun hydrat tới điểm chuyển chạy đúng khi % đúng bằng hydrat (thử số giả: vừa chạm 100 % hydrat, chuyển xong P 86 + Na2SO4 14), nhưng gõ 44,10 thì lệch khỏi vạch.
+- Không có chữ "dịch" đứng riêng.
+
+Bộ tên đề xuất (25 mục, thứ tự cố định; [2], [3] = chỉ có ở hệ đó)
+1 Trạng thái và lượng từng pha của điểm hệ. 2 Bay hơi tới khi vừa bão hòa. 3 Bay hơi tới khi cả hệ có % cho trước. 4 Bay hơi tới khi muối thứ hai bắt đầu kết tinh [3]. 5 Bay hơi tới điểm cho trước. 6 Bay hơi tới khi cạn. 7 Bay hơi để thu tối đa một muối sạch [3]. 8 Thêm nước tới khi vừa bão hòa (tan hết tinh thể). 9 Thêm nước tới khi cả hệ có % cho trước. 10 Thêm nước hòa tan một muối, giữ lại muối kia [3]. 11 Thêm muối tới khi vừa bão hòa. 12 Thêm muối để thu nhiều muối hoặc hydrat nhất (hai cách hiểu). 13 Muối hóa [3]. 14 Trộn hai hoặc ba phần. 15 Đổi nhiệt độ T1 → T2. 16 Làm lạnh tới khi chất rắn thứ hai bắt đầu kết tinh (eutecti) [2]. 17 Tìm nhiệt độ bắt đầu kết tinh [2]. 18 Tìm nhiệt độ để thu lượng tinh thể cho trước [2]. 19 Đun muối ngậm nước tới điểm chuyển (2 cấu tử) / muối kép gặp nước (3 cấu tử). 20 Từ hệ đầu tới hệ cuối: cần thao tác nào. 21 Quy đổi muối ngậm nước ↔ muối khan. 22 Tìm công thức muối ngậm nước. 23 Kết tinh lại và hiệu suất. 24 So sánh phương án. 25 Chu trình tách hai muối [3].
+- So với danh sách người dùng: tách mục bay hơi gộp thành 4, 5, 6; tách hai mục tìm nhiệt độ; thêm 16 (bay hơi đẳng nhiệt ở hệ 2 cấu tử không tới được eutecti, phải làm lạnh).
+
+Kế hoạch (mỗi phần: test, commit, cập nhật CLAUDE.md và file này, chỉ cách thử, dừng chờ)
+- Phần 1, khung chung + chuyển các dạng đã có: bộ tên; ba ô thao tác/điều kiện dừng/cần tìm đồng bộ với tên; bộ máy đi đường chung (thêm/bớt một dòng có thành phần cố định: nước, muối, dung dịch); đề bằng lời; lời giải 5 bước, tên khoáng kèm công thức, phần giải phương trình giao điểm thu gọn; kiểm tra chéo đặt ẩn (giải hệ bằng phân số); trộn 2 cấu tử ba phần.
+- Phần 2, dạng mới: tới điểm cho trước (kiểm tra trên đường, phân loại điểm, chất rắn tan lại), thu nhiều nhất, muối hóa, từ hệ đầu tới hệ cuối, đun hydrat tới điểm chuyển (chọn hydrat + khối lượng), quy đổi, tìm công thức, kết tinh lại 3 cấu tử.
+- Phần 3, so sánh phương án (dùng số liệu hai hệ).
+- Phần 4, chế độ luyện (màn mới).
+- Chế độ học theo quy trình (giai đoạn 4 cũ) vẫn chờ người dùng mô tả quy trình trên lớp.
+
+Mặc định đã duyệt cùng kế hoạch
+- Điểm đề cho lệch khỏi đường thao tác ≤ 0,5 % thì coi là nằm trên đường (ghi rõ), hơn thì báo mâu thuẫn và dùng điểm app tìm.
+- Chấm luyện: thành phần ≤ 0,5 %, nhiệt độ ≤ 0,5 °C, khối lượng ≤ 1 % là đúng. Độ khó: Dễ một bước, số tròn, vẽ sẵn điểm đầu; Vừa tới %, đổi nhiệt độ, thêm muối, trộn; Khó qua nhiều điểm, không vẽ sẵn điểm.
+- Tìm công thức: từ % nước trong tinh thể; hệ 3 cấu tử thêm cách dung dịch bão hòa + bã ướt (Schreinemakers).
+- So sánh phương án: lượng nước bay hơi ở cách (b) do người dùng nhập; cách (c) app tự tính lượng NaCl vừa đủ để thu nhiều nhất mà còn sạch, hoặc người dùng nhập.
+
+### Phần 1 đã làm (chờ người dùng thử)
+- Danh mục 25 dạng chung (`dang-bai.js`): ô "Dạng bài" chia nhóm, đánh số; dạng chỉ có ở loại hệ kia hoặc chưa làm thì mờ, ghi "(chỉ có ở hệ 3 cấu tử)" hoặc "(sẽ làm ở phần 2)", mục "Vì sao có N dạng không chọn được" nêu lý do. Ba ô thao tác / điều kiện dừng / cần tìm đồng bộ với ô tên; tổ hợp không có dạng nào thì nói vì sao ("Bay hơi chỉ làm hệ đặc thêm…").
+- Làm được: 2 cấu tử 13 dạng (1, 2, 3, 6, 8, 9, 11, 14 có trộn ba phần, 15, 16, 17, 18, 23); 3 cấu tử 14 dạng (1, 2, 3 theo % của chất chọn, 4, 6, 7, 8, 9, 10, 11, 14, 15, 19 muối kép, 25). Mã dạng của bản trước vẫn mở được (`MA_CU`).
+- Mỗi bài: đề bằng lời → đáp số → một dòng kiểm tra chéo → lời giải 5 bước (tên khoáng kèm công thức; phần nội suy, giải giao điểm, cách tính lượng lúc đầu thu gọn) → bảng kiểm tra chéo → diễn biến → lượng từng pha → đòn bẩy từng bước. Bước 1 nêu luôn lượng từng pha lúc đầu khi hệ đã có tinh thể.
+- Kiểm tra chéo (`kiem-cheo.js`): ẩn là lượng dòng thêm/bớt và lượng từng pha; phương trình cân bằng từng chất (thêm điều kiện dừng khi đề cho % cả hệ); giải bằng phân số; so từng ẩn với số đòn bẩy, lệch thì báo do làm tròn từng bước hay do đề, số liệu mâu thuẫn. Chu trình kiểm 3 khối.
+- Bộ máy chung `bai-giu-nhiet.js` cho bay hơi, thêm nước, thêm muối ở cả hai loại hệ (dò chỗ đổi pha trên đường thẳng qua điểm của dòng thêm bớt), phần riêng ở `ht2` (bai-2ct.js) và `ht3` (bai-3ct.js).
+- Đọc bảng: dán bảng ngăn bằng ";" mà có dòng gõ thiếu dấu ";" thì vẫn tách đúng các dòng khác và cảnh báo đúng dòng đó.
+- Test: thêm `test/dang-bai.test.js` (danh mục, ghép ba ô, giải hệ, kiểm tra chéo), `test/de-mau.test.js` (đề mẫu trên số liệu người dùng đưa, `test/du-lieu-that.js`), viết lại `bai-2ct`, `bai-3ct` (mọi bài phải đủ 5 bước, kiểm tra chéo khớp, không có chữ "dịch" đứng riêng). Tổng 266 đạt.
+
+Đề mẫu chạy trên số liệu người dùng đưa (trùng tính tay)
+- KNO3: (1)(6) bay hơi 70,24 kg; (2) bắt đầu kết tinh 56,19 °C, ở 15 °C dung dịch 63,09 kg (20,75 %) + KNO3 36,91 kg; (3) bay hơi 77,78 kg, dung dịch 6,78 + KNO3 15,45 kg; (4) thêm 133,33 kg nước (lúc đầu có 50,82 kg tinh thể); (5) thêm 79,49 kg nước.
+- NaCl 40 % 40 °C làm lạnh: lúc đầu NaCl rắn 18,14 kg; qua điểm chuyển 0,15 °C; −21,2 °C vừa chạm: E 56,74 + NaCl·2H2O 43,26 kg; đông đặc hết: nước đá 35,38 + NaCl·2H2O 64,62 kg. Dạng 16 với NaCl gặp điểm chuyển 0,15 °C trước eutecti.
+- NaCl–Na2SO4 hệ 1: 0 °C dung dịch 82,04 kg + mirabilit 17,96 kg; 25 °C chưa bão hòa, bay hơi 39,00 kg thì mirabilit kết tinh, 53,76 kg thì thenardit kết tinh; thêm 9,97 kg Na2SO4 khan thì vừa bão hòa, chất kết tinh là mirabilit.
+- Chưa làm: điểm 4 và "1 → 4" (dạng 20, phần 2, cần biết điểm 4); thêm Na2SO4 thu nhiều mirabilit nhất (dạng 12, phần 2); đun Glauber tới điểm chuyển (dạng 19 hệ 2 cấu tử, phần 2, thiếu số liệu Na2SO4–H2O); bài K2SO4 và muối kép (phần 2, thiếu số liệu); so sánh phương án (phần 3).
+- Về số liệu người dùng: dòng "-15; 18,9 Nước đá" thiếu dấu ";"; bảng NaCl–H2O không có dòng "0; 0; Nước đá" (app không tự thêm, đường nước đá bắt đầu từ −5 °C).
+
+Quyết định thêm ở phần 1
+- Bay hơi để thu muối sạch mà đường đi qua đúng điểm bão hòa hai muối: báo không thu được muối sạch, không ra số.
+- Điểm phụ ở bước 1 hệ 3 cấu tử (tia từ đỉnh H₂O gặp đường bão hòa) gọi là B, không gọi M₁, để khỏi trùng tên với điểm của thao tác.
+- Điểm không có nước (nguyên liệu khô) mô tả là hỗn hợp muối khan trên cạnh hai muối.

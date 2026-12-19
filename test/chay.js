@@ -12,6 +12,8 @@ const TEP = [
   'don-bay',
   'bai-2ct',
   'bai-3ct',
+  'dang-bai',
+  'de-mau',
   'mo-ta-2ct',
   'mo-ta',
   've',

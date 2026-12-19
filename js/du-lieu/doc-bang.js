@@ -30,7 +30,9 @@ function tachO(dsDong) {
   if (/^\s*\|.*\|\s*$/m.test(tatCa)) {
     return dsDong.filter((d) => !/^[\s|:-]+$/.test(d)).map((d) => d.trim().replace(/^\||\|$/g, '').split('|'));
   }
-  if (tatCa.includes(';') && dsDong.every((d) => d.split(';').length > 2 || /^[^;]*;\s*[\d.,]+\s*$/.test(d))) return dsDong.map((d) => d.split(';'));
+  // Ngăn bằng ";": chỉ cần đa số dòng đúng, dòng gõ thiếu dấu ";" vẫn tách theo ";" để báo lỗi đúng dòng đó.
+  const dongChamPhay = dsDong.filter((d) => d.split(';').length > 2 || /^[^;]*;\s*[\d.,]+\s*$/.test(d)).length;
+  if (tatCa.includes(';') && dongChamPhay * 2 > dsDong.length) return dsDong.map((d) => d.split(';'));
   if (dsDong.every((d) => /^[^,]*(,[^,]*){2,}$/.test(d)) && !dsDong.some((d) => /\d,\d.*\s/.test(d)) && /\d\.\d|^\d+,\D/m.test(tatCa)) {
     return dsDong.map((d) => d.split(','));
   }
@@ -175,6 +177,12 @@ export function sangDong(bangTho, vai, { phaTheoDongTren = false, phaChung = '',
     const oPha = lay(d, 'pha');
     pha = oPha && !laTrong(oPha) ? oPha : phaTheoDongTren ? pha : '';
     const kq = { nhietDo: t, a: chuan(lay(d, 'a')), b: chuan(lay(d, 'b')), pha: pha || phaChung };
+    for (const v of ['nhietDo', 'a', 'b', 'nuoc']) {
+      const o = c[v] === undefined ? '' : lay(d, v);
+      if (docSo(o).giaTri === undefined && /^\s*[-−–]?\d+(?:[.,]\d+)?\s+\S/.test(o)) {
+        canhBao.push(`Dòng ${i + 1}: ô “${o.trim()}” có cả số và chữ, có lẽ gõ thiếu dấu ngăn cột ở giữa. Hãy sửa trong ô dán rồi đọc lại.`);
+      }
+    }
     const so = ['a', 'b', 'nuoc'].filter((v) => c[v] !== undefined).map((v) => docSo(lay(d, v)).giaTri);
     if (donVi === 'pt' && c.nuoc !== undefined && so.every((x) => x !== undefined)) {
       const tong = so.reduce((s, x) => s.cong(x), PhanSo.KHONG);

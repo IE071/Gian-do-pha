@@ -98,6 +98,11 @@
 .bt .bai-nut { display: flex; flex-wrap: wrap; gap: 8px; }
 .bt .ket-qua { margin: 0; padding-left: 20px; display: grid; gap: 6px; }
 .bt .bao.ds { gap: 6px; }
+.bt h3, .bt h4, .bt .de-bai p { margin: 0; }
+.bt .de-bai { padding: 10px 12px; border-left: 3px solid var(--nhan); background: var(--nhan-nhat); border-radius: 0 var(--bo) var(--bo) 0; }
+.bt .cheo h4 { font-size: 0.95rem; }
+.phu-buoc { padding-left: 10px; border-left: 2px solid var(--vien); }
+.phu-buoc > summary { font-weight: 500 !important; font-size: 0.92rem; }
 /* Bảng diễn biến nhiều cột chữ: giữ cột đủ rộng để đọc, màn hẹp thì vuốt ngang. */
 .bt .dien-bien { min-width: 0; }
 .bt .dien-bien table { min-width: 31rem; }

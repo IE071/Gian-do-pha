@@ -1,5 +1,6 @@
 // Phần dùng chung cho các dạng bài tập: cách làm tròn khi giải, ký hiệu điểm, tỉ lệ phần trăm.
 import { vietGon } from './don-bay.js';
+import { khoaChat } from './cong-thuc.js';
 
 const DUOI = '₀₁₂₃₄₅₆₇₈₉';
 /** Chỉ số dưới: 12 → ₁₂. */
@@ -23,3 +24,14 @@ export function taoSo(n, cach) {
 
 /** x là bao nhiêu phần trăm của tong. */
 export const phanTram = (x, tong) => x.nhan(100).chia(tong);
+
+// ---- Đọc nhanh một trường hợp pha (kết quả phaTai, phaTai3): th.pha = [{ loai: 'L' | 'R', khoa }]
+const NUOC_DA = khoaChat('H2O');
+export const ranCuaTh = (th) => th.pha.filter((p) => p.loai === 'R').map((p) => p.khoa);
+export const coLong = (th) => th.pha.some((p) => p.loai === 'L');
+/** Số chất rắn chứa muối (không kể nước đá). */
+export const soMuoi = (th) => ranCuaTh(th).filter((k) => k !== NUOC_DA).length;
+export const coMuoiRan = (th) => soMuoi(th) > 0;
+export const kyM = (i) => `M${chiSo(i)}`;
+/** Bài không làm được: { khongDuoc: [lý do] }, không ép ra số. */
+export const sai = (...ly) => ({ khongDuoc: ly.filter(Boolean) });

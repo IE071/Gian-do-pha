@@ -1,32 +1,34 @@
-// Dạng bài hệ 3 cấu tử (hai muối chung ion và nước) ở một nhiệt độ: mô tả điểm hệ, bay hơi, thêm nước, thêm muối,
-// phân hủy muối kép, trộn. Mỗi bài đi theo một đoạn thẳng trên tam giác; dạng cần hai nhiệt độ ở bai-3ct-hai.js.
-// Kết quả cùng dạng với bài 2 cấu tử (bai-2ct.js), điểm vẽ ghi bằng thành phần tp = { A, B, W }.
+// Dạng bài hệ 3 cấu tử (hai muối chung ion và nước) ở một nhiệt độ: trạng thái điểm hệ, bay hơi, thêm nước, thêm muối,
+// muối kép gặp nước, trộn. Phần giải chung ở bai-giu-nhiet.js; ở đây là bộ hàm ht3 riêng cho tam giác.
+// Dạng cần hai nhiệt độ ở bai-3ct-hai.js. Điểm vẽ ghi bằng thành phần tp = { A, B, W }.
 import { PhanSo } from './phan-so.js';
 import { giaiDonBay, giaoDuong } from './don-bay.js';
 import { phaDonBay3 } from './pha-don-bay.js';
 import { hienCongThuc } from './cong-thuc.js';
 import { phaTai3 } from './pha-3ct.js';
 import { KHOA_NUOC, phaKhiHoaTan } from './vung.js';
-import { nhietDo, tenE, tenPha, trangThai } from './mo-ta.js';
-import { coLong, coMuoiRan, keDoi, kiemLuong, kyM, ranCuaTh, sai } from './bai-2ct.js';
-import { hoaDau, taoSo } from './bai-chung.js';
+import { moTaVung, nhietDo, tenE, tenPha } from './mo-ta.js';
+import { hoaDau, kyM, sai, taoSo } from './bai-chung.js';
+import { keDoi, kiemLuong } from './bai-2ct.js';
+import { tenDayDu, thuong } from './nam-buoc.js';
+import { giuNhiet, moTaDiem, tronPhan } from './bai-giu-nhiet.js';
 import { diTheo3, phaVung3, tp3, tpCua } from './duong-3ct.js';
 
 const KHONG = PhanSo.KHONG;
 const TRAM = PhanSo.TRAM;
 export const NUOC3 = tp3(KHONG, KHONG);
 export const TT3 = { L: 'Chưa bão hòa', 'bao-hoa': 'Bão hòa', L1: 'Đã kết tinh', L2: 'Đã kết tinh', R: 'Chỉ có chất rắn', ran: 'Không còn dung dịch' };
-const soMuoi = (th) => ranCuaTh(th).filter((k) => k !== KHOA_NUOC).length;
-/** Viết thường chữ đầu (câu mở đầu bằng chữ, không bằng công thức). */
-const thuong = (s) => s.charAt(0).toLowerCase() + s.slice(1);
 
 /** Bối cảnh giải ở nhiệt độ thứ i trong du.lop. du = { lop: [...], chat } như dungLop trả về. */
 export function taoBoi3(du, i = 0, tuy = {}) {
   const lop = du.lop[i];
   const ten = { A: du.chat.A.ten, B: du.chat.B.ten, W: 'H₂O' };
   const n = tuy.n ?? 2;
-  return { du, i, lop, dn: lop.dn, ran: lop.ran, so: taoSo(n, tuy.cach || 'hien'), dv: tuy.dv || 'g', tuy, ten, T: nhietDo(lop),
+  const c = { du, i, lop, dn: lop.dn, ran: lop.ran, so: taoSo(n, tuy.cach || 'hien'), dv: tuy.dv || 'g', tuy, ten, T: nhietDo(lop),
     mauNuoc: du.chat.W.mau, chatDB: ['A', 'B', 'W'].map((k) => ({ k, ten: ten[k] })), saiSo: 0.5 * 10 ** -n };
+  c.goi = (k) => tenDayDu(lop, k);
+  c.vietTp = (tp, gon = false) => vietTp(c, tp, gon);
+  return c;
 }
 /** Bối cảnh theo nhiệt độ người dùng chọn (ô "lop"), mặc định là nhiệt độ đầu. */
 export const boi3 = (du, tuy = {}) => taoBoi3(du, Math.max(0, Math.min(Number(tuy.lop) || 0, du.lop.length - 1)), tuy);
@@ -39,13 +41,15 @@ export function kiemTp3(c, a, b, ten = 'Điểm hệ') {
   return a.cong(b).soVoi(100) > 0 ? `${ten}: tổng hai muối là ${c.so.gon(a.cong(b))} %, quá 100.` : null;
 }
 export const khongCoSo3 = (c, ky) => `${ky} rơi vào phần bảng ${c.T} chưa có số liệu, nên không biết hệ có những pha nào.`;
+const hetSoLieu3 = (c, tp) => `Đi tới ${vietTp(c, tp)} thì ra khỏi phần bảng ${c.T} có số liệu, app không đoán tiếp.`;
 
 /** Các chất rắn chọn được: pha rắn trong bảng (trừ nước đá), thêm hai muối khan nếu bảng chưa có. */
 export function chatRan3(c) {
-  const ds = [...c.ran].filter(([k]) => k !== KHOA_NUOC).map(([khoa, r]) => ({ khoa, ten: tenPha(c.lop, khoa), tp: r.tp }));
+  const ds = [...c.ran].filter(([k]) => k !== KHOA_NUOC).map(([khoa, r]) => ({ khoa, ten: tenPha(c.lop, khoa), goi: c.goi(khoa), tp: r.tp }));
   for (const k of ['A', 'B']) {
     if (!ds.some((d) => d.tp[k].soVoi(100) === 0)) {
-      ds.push({ khoa: `khan-${k}`, ten: `${hienCongThuc(c.du.chat[k].congThuc)} khan`, tp: k === 'A' ? tp3(TRAM, KHONG) : tp3(KHONG, TRAM) });
+      const ten = `${hienCongThuc(c.du.chat[k].congThuc)} khan`;
+      ds.push({ khoa: `khan-${k}`, ten, goi: ten, tp: k === 'A' ? tp3(TRAM, KHONG) : tp3(KHONG, TRAM) });
     }
   }
   return ds;
@@ -59,7 +63,7 @@ export function dsPha3(c, th) {
     return e ? `dung dịch ${tenE(c.dn, e)}` : 'dung dịch';
   });
 }
-export const moTaTh3 = (c, th, thuong = false) => `${thuong ? TT3[th.loai].toLowerCase() : TT3[th.loai]}: ${th.pha.length ? dsPha3(c, th).join(' + ') : 'chưa rõ là những chất rắn nào'}`;
+export const moTaTh3 = (c, th, thuongDau = false) => `${thuongDau ? TT3[th.loai].toLowerCase() : TT3[th.loai]}: ${th.pha.length ? dsPha3(c, th).join(' + ') : 'chưa rõ là những chất rắn nào'}`;
 
 /** Đòn bẩy cho trường hợp th tại M khi cả hệ nặng m. Chỉ có chất rắn mà không rõ chất nào thì không chia được (kq null). */
 export function donBay3(c, th, M, m, ten = '') {
@@ -74,31 +78,37 @@ export function keLuong3(c, x) {
   const ten = dsPha3(c, x.th);
   return !x.kq || x.kq.loi ? ten.join(' + ') : x.kq.pha.map((p, i) => `${ten[i]} ${c.so.viet(p.m)} ${c.dv}`).join(' + ');
 }
-const keCuoi3 = (c, x) => `Ở ${c.T}: ${TT3[x.th.loai].toLowerCase()}, ${keLuong3(c, x)}.`;
-
-/** Chất rắn p (một pha của kết quả đòn bẩy) chứa bao nhiêu từng muối, so với lượng muối đó lúc đầu (M0, m). */
-function phanThu(c, p, M0, m) {
-  return ['A', 'B'].filter((k) => p.tp[k].soVoi(0) > 0 && M0[k].soVoi(0) > 0).map((k) => {
-    const dau = c.so.lam(m.nhan(M0[k]).chia(100));
-    return `${c.so.viet(p.chat[k])} ${c.dv} ${c.ten[k]}, bằng ${c.so.viet(c.so.lam(p.chat[k].nhan(100).chia(dau)))} % lượng ${c.ten[k]} lúc đầu`;
-  }).join('; ');
-}
-const ranTrong = (x) => x?.kq?.pha?.filter((p) => p.loai === 'R') || [];
-const longTrong = (x) => x?.kq?.pha?.find((p) => p.loai === 'L') || null;
 
 // ---- Đường đi
 function keDoi3(c, a, b) {
   if (b.loai === 'ran') return 'hết dung dịch, chỉ còn chất rắn';
   if (a.loai === 'ran') return 'bắt đầu có dung dịch';
-  return keDoi(c.lop, a, b);
+  return keDoi(c, a, b);
 }
 
+const laRan = (c, v) => [...c.ran].find(([, r]) => r === v)?.[0] || null;
 function tenDinh(c, v) {
   if (v.so != null) return v.pha?.length === 2 ? `điểm ${tenE(c.dn, v)}` : `dòng ${v.so}`;
-  for (const [k, r] of c.ran) if (r === v) return `điểm ${tenPha(c.lop, k)}`;
+  const k = laRan(c, v);
+  if (k) return `điểm ${c.goi(k)}`;
   const tp = tpCua(v);
   if (tp.W.soVoi(100) === 0) return 'đỉnh H₂O';
   return tp.A.soVoi(100) === 0 ? `đỉnh ${c.ten.A}` : tp.B.soVoi(100) === 0 ? `đỉnh ${c.ten.B}` : 'một đỉnh';
+}
+/** Tên cạnh vùng bị cắt, viết bằng lời: khúc đường bão hòa, đường nối điểm bão hòa với chất rắn, hay cạnh nối hai chất rắn. */
+function tenCanh(c, U, V) {
+  const dong = (v) => v.so != null;
+  const [kU, kV] = [laRan(c, U), laRan(c, V)];
+  if (dong(U) && dong(V)) {
+    const chung = U.pha.find((k) => V.pha.includes(k));
+    if (chung) return `đường bão hòa ${c.goi(chung)}, khúc giữa ${tenDinh(c, U)} và ${tenDinh(c, V)}`;
+  }
+  if ((dong(U) && kV) || (dong(V) && kU)) {
+    const [d, k] = dong(U) ? [U, kV] : [V, kU];
+    return `đường nối ${tenDinh(c, d)} với điểm ${c.goi(k)}, là ranh giới giữa hai vùng`;
+  }
+  if (kU && kV) return `đoạn nối điểm ${c.goi(kU)} với điểm ${c.goi(kV)}, bên kia không còn dung dịch`;
+  return `đoạn nối ${tenDinh(c, U)} và ${tenDinh(c, V)}`;
 }
 
 function duongQua(p, q, lam) {
@@ -129,10 +139,10 @@ export function giao3(c, d1, d2, ky) {
 }
 
 /**
- * Các chỗ đổi pha khi đi từ P0 tới Q: [{ ky, tp (theo cách làm tròn), th (các pha ngay tại đó, tính theo vùng phía trước), truoc, sau, ke, dong }].
- * hetSo: thành phần của chỗ ra khỏi phần có số liệu, nếu có.
+ * Các chỗ đổi pha khi đi từ P0 tới Q: [{ ky, tp (theo cách làm tròn), th (các pha ngay tại đó), truoc, sau, ke, cat, cach }].
+ * cach: cách tìm giao điểm (để ở phần phụ). hetSo: thành phần của chỗ ra khỏi phần có số liệu, nếu có.
  */
-export function suKien3(c, P0, Q, tenDuong, batDau = 1, qua = [P0, Q]) {
+export function suKien3(c, P0, Q, tenDuong, batDau = 1, qua = [P0, Q], tenKy = null) {
   const di = diTheo3(c.dn, c.ran, P0, Q);
   const su = [];
   let hetSo = null;
@@ -141,278 +151,188 @@ export function suKien3(c, P0, Q, tenDuong, batDau = 1, qua = [P0, Q]) {
       hetSo = d.tp;
       break;
     }
-    const ky = kyM(batDau + su.length);
+    const ky = tenKy || kyM(batDau + su.length);
     const [U, V] = d.canh;
-    const g = giao3(c, [tenDuong, ...qua], [`Đoạn nối ${tenDinh(c, U)} và ${tenDinh(c, V)}`, tpCua(U), tpCua(V)], ky);
+    const cat = tenCanh(c, U, V);
+    const g = giao3(c, [tenDuong, ...qua], [`Đoạn ${tenDinh(c, U)} – ${tenDinh(c, V)}`, tpCua(U), tpCua(V)], ky);
     const tp = g ? g.tp : lamTp(c, d.tp);
     const [truoc, sau] = [d.truoc.th, d.sau.th];
     // Đúng trên đường bão hòa hoặc đúng điểm chất rắn thì lấy trạng thái tại chỗ; còn lại tính theo vùng vừa đi qua (pha mới chưa có lượng).
     const [tai] = phaTai3(c.dn, c.ran, tp, c.saiSo);
     const th = tai && (tai.loai === 'bao-hoa' || tai.loai === 'R') ? tai : phaVung3(c.dn, c.ran, truoc, tp) || phaVung3(c.dn, c.ran, sau, tp);
-    su.push({ ky, tp, truoc, sau, ke: keDoi3(c, truoc, sau), th,
-      dong: g?.dong || [], cat: `đoạn nối ${tenDinh(c, U)} và ${tenDinh(c, V)}`, noiSuy: U.so != null && V.so != null });
+    const noiSuy = U.so != null && V.so != null;
+    su.push({ ky, tp, truoc, sau, ke: keDoi3(c, truoc, sau), th, cat,
+      cach: { giai: [`${ky} là chỗ ${thuong(tenDuong)} cắt ${cat}.${noiSuy ? ' Khúc đường bão hòa này nằm giữa hai dòng số liệu nên app nối thẳng hai điểm (nội suy thẳng), không phải số có sẵn.' : ''} Đặt x = %${c.ten.A}, y = %${c.ten.B}, viết phương trình hai đường thẳng rồi giải hệ hai ẩn.`],
+        dong: g?.dong || [] } });
   }
   return { su, hetSo, dau: di.khuc[0]?.th || null };
 }
-const hetSoLieu3 = (c, tp) => `Đi tới ${vietTp(c, tp)} thì ra khỏi phần bảng ${c.T} có số liệu, app không đoán tiếp.`;
 
-/** Bước giải thích từng chỗ đổi pha; dongLuong(x) là các dòng tính lượng tại đó. */
-const buocSuKien3 = (c, su, dongLuong) => su.map((x) => ({ ten: `${x.ky}: ${x.ke}`, dong: [...x.dong, ...dongLuong(x)],
-  giai: [`Đường đi cắt ${x.cat}${x.noiSuy ? ', là một khúc đường bão hòa nằm giữa hai dòng số liệu nên tìm giao điểm là nội suy thẳng' : ''}. Đặt x = %${c.ten.A}, y = %${c.ten.B}.`] }));
+// ---- Điểm hệ nằm ở đâu (bước 1)
 
-/** Bảng diễn biến: mỗi điểm một dòng, có lượng cả hệ, phần đã thêm hoặc bớt, các pha và lượng. */
-function bang3(c, { hang, tenDoi }) {
-  const { so } = c;
-  return { cot: ['Điểm', `% ${c.ten.A}`, `% ${c.ten.B}`, `Cả hệ, ${c.dv}`, `${tenDoi}, ${c.dv}`, 'Các pha', 'Diễn biến'],
-    hang: hang.map((d) => [d.ky, so.viet(d.tp.A), so.viet(d.tp.B), so.viet(d.m), so.viet(d.doi), d.x ? `${TT3[d.x.th.loai]}: ${keLuong3(c, d.x)}` : '', d.ke]) };
-}
-
-/** Lượng ở từng chỗ đổi pha: gắn m, doi, x (đòn bẩy) vào mỗi mục. */
-function tinhLuong(c, su, luongTai, doiTai) {
-  for (const x of su) {
-    x.m = luongTai(x.tp);
-    x.doi = doiTai(x.tp);
-    x.x = x.th && donBay3(c, x.th, x.tp, x.m, x.ky);
+/** Điểm M nằm ở vùng nào trên tam giác và vì sao: { giai, dong, phu }. */
+export function viTri3(c, M, ky = 'M₀') {
+  const { so, T } = c;
+  const giai = [`${ky} có ${vietTp(c, M, true)}, ${so.gon(M.W)} % H₂O.`];
+  const phu = [];
+  if (M.W.laKhong()) {
+    const tinh = ['A', 'B'].find((k) => M[k].soVoi(100) === 0);
+    giai.push(tinh ? `${ky} là ${c.ten[tinh]} khan, không có nước: nằm ở đỉnh ${c.ten[tinh]} của tam giác.`
+      : `${ky} không có nước nên nằm trên cạnh ${c.ten.A}–${c.ten.B} của tam giác: đây là hỗn hợp muối khan, chưa có dung dịch.`);
+    return { giai, dong: [], phu };
   }
-  return su;
-}
-
-// ---- Các dạng bài
-
-/** Mô tả điểm hệ: trạng thái, các pha và lượng từng pha. */
-export function moTa3(c, { m, a, b }) {
-  const loi = [kiemLuong(m), kiemTp3(c, a, b)].filter(Boolean);
-  if (loi.length) return sai(...loi);
-  const M = tp3(a, b);
   const [th] = phaTai3(c.dn, c.ran, M, c.saiSo);
-  if (!th) return sai(khongCoSo3(c, 'Điểm hệ'));
-  const tt = trangThai(c.lop, { a: a.so(), b: b.so() }, c.saiSo);
-  const x = donBay3(c, th, M, m);
+  if (!th) return { giai: [...giai, khongCoSo3(c, ky)], dong: [], phu };
+  if (th.loai === 'L') {
+    const muoi = M.A.cong(M.B);
+    if (muoi.laKhong()) return { giai: [...giai, 'Đây là nước nguyên chất (đỉnh H₂O).'], dong: [], phu };
+    const Q = tp3(M.A.nhan(100).chia(muoi), M.B.nhan(100).chia(muoi));
+    // Điểm phụ gọi là B (không gọi M₁), để khỏi trùng với các điểm M₁, M₂ của thao tác ở bước 3.
+    const [s] = suKien3(c, M, Q, `Đường từ đỉnh H₂O qua ${ky}`, 1, [NUOC3, M], 'B').su;
+    if (s) {
+      giai.push(`Kẻ đường thẳng từ đỉnh H₂O qua ${ky}: đường này gặp ${s.cat} ở điểm B (${so.viet(s.tp.W)} % H₂O). ${ky} có ${so.gon(M.W)} % H₂O, nhiều nước hơn B, nên nằm về phía đỉnh H₂O so với đường bão hòa.`);
+      phu.push({ ten: 'Cách tìm điểm B', giai: s.cach.giai, dong: s.cach.dong });
+    }
+    giai.push(`Vậy ${ky} nằm trong vùng dung dịch chưa bão hòa (L): ở ${T} hệ chỉ có một pha là dung dịch.`);
+  } else if (th.loai === 'bao-hoa') {
+    giai.push(th.e ? `${ky} nằm đúng ở điểm ${tenE(c.dn, th.e)}, chỗ hai đường bão hòa gặp nhau: dung dịch bão hòa cả ${th.ke.map(c.goi).join(' và ')}, chưa có tinh thể.`
+      : `${ky} nằm đúng trên đường bão hòa ${c.goi(th.ke[0])}: dung dịch vừa bão hòa, chưa có tinh thể.`);
+  } else if (th.loai === 'L1') {
+    const r = c.goi(th.pha.find((p) => p.loai === 'R').khoa);
+    giai.push(`${ky} nằm giữa đường bão hòa ${r} và điểm ${r}, trong vùng kết tinh ${r}.`,
+      `Kẻ đường thẳng từ điểm ${r} qua ${ky}, kéo dài tới đường bão hòa: chỗ gặp là dung dịch L. ${ky} nằm giữa tinh thể và L, nên hệ gồm tinh thể ${r} và dung dịch bão hòa L.`);
+  } else if (th.loai === 'L2') {
+    const [r1, r2] = th.pha.filter((p) => p.loai === 'R').map((p) => c.goi(p.khoa));
+    const e = tenE(c.dn, th.e);
+    giai.push(`${ky} nằm trong tam giác ${e} – ${r1} – ${r2}, là vùng kết tinh cả hai: hệ gồm dung dịch ${e}, tinh thể ${r1} và tinh thể ${r2}.`,
+      `Ở ${T} dung dịch trong vùng này luôn có thành phần của điểm ${e}; ${ky} nằm chỗ nào trong tam giác chỉ quyết định lượng từng pha.`);
+  } else if (th.loai === 'R') {
+    giai.push(`${ky} trùng với điểm của ${c.goi(th.pha[0].khoa)}: hệ chỉ có chất rắn này.`);
+  } else {
+    giai.push(`${ky} nằm trong vùng chỉ có chất rắn: nước quá ít nên không còn dung dịch.`, moTaVung(c.lop, th.vung).yNghia);
+  }
+  return { giai, dong: [], phu };
+}
+
+/** Bộ hàm riêng của hệ 3 cấu tử ở nhiệt độ của c, cho bai-giu-nhiet.js. */
+export function ht3(c) {
+  const { so, ten, dn, ran, T } = c;
+  const chiRan = (th) => {
+    const pha = th.pha.filter((p) => p.loai === 'R');
+    return { ...th, loai: pha.length === 1 ? 'R' : 'ran', pha };
+  };
   return {
-    ketQua: [`Ở ${c.T} điểm hệ ${tt.tieuDe ? `nằm trong ${thuong(tt.tieuDe)}, ${tt.trangThai.toLowerCase()}` : thuong(tt.tomTat)}.`,
-      ...(x.kq ? [`Gồm ${keLuong3(c, x)}.`] : []), tt.yNghia].filter(Boolean),
-    buoc: [{ ten: 'Điểm hệ nằm ở đâu', dong: [], giai: [`M có ${vietTp(c, M, true)}, còn lại là nước: ${c.so.viet(M.W)} % H₂O.`, `Ở ${c.T} điểm này ${moTaTh3(c, th, true)}.`,
-      x.kq ? 'Lượng từng pha tính bằng quy tắc đòn bẩy, xem phần đòn bẩy ở dưới.' : 'Bảng độ tan không cho biết đó là những chất rắn nào nên không chia lượng được.'] }],
-    dienBien: null, hinh: { diem: [{ ky: 'M', tp: M, vai: 'cuoi' }], mui: [] }, donBay: x.kq ? [x] : [], cuoi: { tp: M },
+    c, T, hai: false, TT: TT3,
+    kiem(m, M, ky, { thanhPhan = true } = {}) {
+      const phan = ky.startsWith('Phần');
+      const loi = [m && kiemLuong(m, phan ? `Lượng ${ky.toLowerCase()}` : 'Khối lượng cả hệ'), thanhPhan && kiemTp3(c, M.A, M.B, phan ? ky : 'Điểm hệ')].filter(Boolean);
+      return loi.length ? loi : null;
+    },
+    pha: (M) => phaTai3(dn, ran, M, c.saiSo),
+    phaVung: (th, M) => phaVung3(dn, ran, th, M),
+    chiRan,
+    canKho(thTruoc, Q) {
+      const v = phaVung3(dn, ran, thTruoc, Q);
+      return v ? chiRan(v) : phaTai3(dn, ran, Q, c.saiSo)[0];
+    },
+    suKien: (P0, Q, batDau, tenDuong, qua) => suKien3(c, P0, Q, tenDuong, batDau, qua),
+    donBay: (th, M, m, tenX) => donBay3(c, th, M, m, tenX),
+    caTruong: (ds, M, m) => [donBay3(c, ds[0], M, m)],
+    haiTruong: () => '',
+    viTri: (M, ky) => viTri3(c, M, ky),
+    duong(tac, X, M0) {
+      if (tac === 'bay-hoi') {
+        const muoi = M0.A.cong(M0.B);
+        const Q = tp3(M0.A.nhan(100).chia(muoi), M0.B.nhan(100).chia(muoi));
+        return { Q, ten: 'Đường từ đỉnh H₂O qua M₀', qua: [NUOC3, M0],
+          giai: [`Bay hơi chỉ mất nước, ${ten.A} và ${ten.B} giữ nguyên nên tỉ lệ ${ten.A} : ${ten.B} không đổi. Trên tam giác, điểm hệ đi trên đường thẳng từ đỉnh H₂O qua M₀, ra xa đỉnh H₂O.`,
+            `Đi hết đường là tới Q trên cạnh ${ten.A}–${ten.B}: cạn khô, không còn nước.`],
+          dong: [`Q: %${ten.A} = {${so.gon(M0.A)}|${so.gon(M0.A)} + ${so.gon(M0.B)}} × 100 = ${so.viet(Q.A)}; %${ten.B} = ${so.viet(Q.B)}`] };
+      }
+      if (tac === 'them-nuoc') {
+        return { Q: NUOC3, ten: 'Đường từ M₀ tới đỉnh H₂O', qua: [NUOC3, M0], dong: [],
+          giai: [`Thêm nước thì ${ten.A} và ${ten.B} giữ nguyên, tỉ lệ ${ten.A} : ${ten.B} không đổi. Trên tam giác, điểm hệ đi trên đường thẳng từ M₀ về đỉnh H₂O.`] };
+      }
+      return { Q: X.tp, ten: `Đường từ M₀ tới điểm X`, qua: [M0, X.tp], dong: [],
+        giai: [`Thêm ${X.goi} (điểm X: ${vietTp(c, X.tp)}) thì cả hệ là hỗn hợp của hệ cũ và X. Trên tam giác, điểm hệ đi trên đường thẳng từ M₀ về phía điểm X.`] };
+    },
+    cuoiDuong: `điểm hệ tới cạnh ${ten.A}–${ten.B}`,
+    dau: (M) => `${T}; ${vietTp(c, M, true)}`,
+    tpChu: (M, gon = false) => vietTp(c, M, gon),
+    tenK: (k) => ten[k],
+    moTaTh: (th, t = false) => moTaTh3(c, th, t),
+    luong: (x) => keLuong3(c, x),
+    baoHoaMuoi: (th) => (th.ke || []).filter((k) => k !== KHOA_NUOC).map(c.goi).join(' và '),
+    loiDongDac: (th0) => [`Ở ${T} hệ không còn dung dịch (${moTaTh3(c, th0, true)}), thêm nước chỉ thành thêm nước đá.`],
+    khongBaoHoa: (X) => [`Thêm ${X.goi} tới đâu thì điểm hệ cũng không chạm đường bão hòa nào có trong bảng ${T}.`],
+    khongCoSo: (M, ky) => khongCoSo3(c, ky),
+    hetSoLieu: (M) => hetSoLieu3(c, M),
+    nuoc: { ky: 'N', tp: NUOC3, goi: 'nước', noi: 'đỉnh H₂O của tam giác' },
+    baoToan: `Cách này cũng chính là bảo toàn muối: ${ten.A} và ${ten.B} không bay hơi, không thêm vào, nên khối lượng × (100 − %H₂O) trước và sau bằng nhau.`,
+    cot: [`% ${ten.A}`, `% ${ten.B}`],
+    oTp: (M) => [so.viet(M.A), so.viet(M.B)],
+    ve: (ky, M, vai) => ({ ky, tp: M, vai }),
   };
 }
 
-/** Bay hơi đẳng nhiệt: lúc muối thứ nhất kết tinh, lúc muối thứ hai kết tinh, lúc cạn; nước tối đa để chỉ thu một muối. */
-export function bayHoi3(c, { m, a, b }) {
-  const loi = [kiemLuong(m), kiemTp3(c, a, b)].filter(Boolean);
-  if (loi.length) return sai(...loi);
-  const { so, dv, ten } = c;
-  const M0 = tp3(a, b);
-  const muoi0 = a.cong(b);
-  if (muoi0.laKhong()) return sai('Hệ chỉ có nước, bay hơi tới đâu cũng không có muối kết tinh.');
-  if (M0.W.laKhong()) return sai('Hệ không còn nước để bay hơi.');
-  const [th0] = phaTai3(c.dn, c.ran, M0, c.saiSo);
-  if (!th0) return sai(khongCoSo3(c, 'Điểm ban đầu M₀'));
-  const Q = tp3(a.nhan(100).chia(muoi0), b.nhan(100).chia(muoi0));
-  const di = suKien3(c, M0, Q, 'Đường từ đỉnh H₂O qua M₀', 1, [NUOC3, M0]);
-  // Hết dung dịch thì dừng: đi tiếp là làm mất nước của tinh thể ngậm nước, giản đồ không nói tới.
-  const iHet = di.su.findIndex((x) => !coLong(x.sau));
-  const su = iHet < 0 ? di.su : di.su.slice(0, iHet + 1);
-  const luongTai = (tp) => so.lam(m.nhan(muoi0).chia(tp.A.cong(tp.B)));
-  const doiTai = (tp) => so.lam(m.tru(luongTai(tp)));
-  tinhLuong(c, su, luongTai, doiTai);
-  const denQ = iHet < 0 && !di.hetSo;
-  // Tới Q thì dung dịch vừa cạn hết: chỉ còn các chất rắn của vùng vừa đi qua.
-  const vungQ = denQ && phaVung3(c.dn, c.ran, su.length ? su[su.length - 1].sau : di.dau, Q);
-  const ranQ = vungQ ? vungQ.pha.filter((p) => p.loai === 'R') : [];
-  const thQ = ranQ.length ? { ...vungQ, loai: ranQ.length === 1 ? 'R' : 'ran', pha: ranQ } : vungQ;
-  const cuoiQ = denQ && { ky: 'Q', tp: Q, m: luongTai(Q), doi: doiTai(Q), x: thQ && donBay3(c, thQ, Q, luongTai(Q), 'Q'), ke: 'Cạn khô' };
-  const k1 = su.find((x) => soMuoi(x.truoc) === 0 && soMuoi(x.sau) > 0);
-  const k2 = su.find((x) => soMuoi(x.truoc) < 2 && soMuoi(x.sau) >= 2);
-  const can = iHet >= 0 ? su[iHet] : cuoiQ;
-  const tenMoi = (x) => ranCuaTh(x.sau).filter((k) => k !== KHOA_NUOC && !ranCuaTh(x.truoc).includes(k)).map((k) => tenPha(c.lop, k)).join(' và ');
-  const ketQua = [];
-  if (coMuoiRan(th0)) ketQua.push(`Ngay từ đầu đã có ${dsPha3(c, th0).filter((x) => x.endsWith('rắn')).join(' và ')}.`);
-  if (k1 && k1 === k2) ketQua.push(`${hoaDau(tenMoi(k1))} cùng bắt đầu kết tinh khi đã bay hơi ${so.viet(k1.doi)} ${dv} nước (${k1.ky}), nên không thu riêng được muối nào.`);
-  else if (k1) ketQua.push(`${hoaDau(tenMoi(k1))} bắt đầu kết tinh khi đã bay hơi ${so.viet(k1.doi)} ${dv} nước (${k1.ky}).`);
-  if (k2 && k2 !== k1) {
-    const [S1] = ranTrong(k2.x);
-    ketQua.push(`${hoaDau(tenMoi(k2))} bắt đầu kết tinh khi đã bay hơi ${so.viet(k2.doi)} ${dv} nước (${k2.ky}).`);
-    if (S1) ketQua.push(`Muốn chỉ thu ${S1.goi} thì bay hơi nhiều nhất ${so.viet(k2.doi)} ${dv} nước, được ${so.viet(S1.m)} ${dv} (${phanThu(c, S1, M0, m)}).`);
-  }
-  if (can) ketQua.push(`Cạn (hết dung dịch) khi đã bay hơi ${so.viet(can.doi)} ${dv} nước (${can.ky}), còn ${so.viet(can.m)} ${dv} chất rắn${ranTrong(can.x).length ? `: ${ranTrong(can.x).map((p) => `${so.viet(p.m)} ${dv} ${p.goi}`).join(' + ')}` : ''}.`);
-  else ketQua.push(di.hetSo ? hetSoLieu3(c, di.hetSo) : 'Bảng không cho biết lúc nào cạn.');
-  const dongLuong = (x) => [`m = m_{0} × {${so.gon(a)} + ${so.gon(b)}|${so.viet(x.tp.A)} + ${so.viet(x.tp.B)}} = ${so.viet(x.m)} ${dv}`, `Nước bay hơi = ${so.gon(m)} − ${so.viet(x.m)} = ${so.viet(x.doi)} ${dv}`];
-  const ds = [...su, ...(cuoiQ ? [cuoiQ] : [])];
-  return {
-    ketQua,
-    buoc: [{ ten: 'Điểm hệ đi trên đường nào', giai: [
-      `Bay hơi chỉ mất nước, tỉ lệ ${ten.A} : ${ten.B} giữ nguyên nên điểm hệ đi trên đường thẳng từ đỉnh H₂O qua M₀, ra xa đỉnh H₂O. Đi hết là tới Q trên cạnh ${ten.A}–${ten.B}: cạn khô.`,
-      'Muối không bay hơi nên khối lượng cả hệ nhân với tổng % hai muối luôn bằng lượng muối lúc đầu.'],
-    dong: [`Q: %${ten.A} = {${so.gon(a)}|${so.gon(a)} + ${so.gon(b)}} × 100 = ${so.viet(Q.A)}, %${ten.B} = ${so.viet(Q.B)}`] },
-    ...buocSuKien3(c, su, dongLuong)],
-    dienBien: bang3(c, { tenDoi: 'Nước đã bay hơi', hang: [{ ky: 'M₀', tp: M0, m, doi: KHONG, x: donBay3(c, th0, M0, m), ke: 'Ban đầu' }, ...ds.map((x) => ({ ...x, ke: x.ke === 'Cạn khô' ? x.ke : hoaDau(x.ke) }))] }),
-    hinh: { diem: [{ ky: 'M₀', tp: M0, vai: 'dau' }, ...ds.map((x, i) => ({ ky: x.ky, tp: x.tp, vai: i === ds.length - 1 ? 'cuoi' : 'su-kien' }))], mui: ds.length ? [[0, ds.length]] : [] },
-    donBay: [k2 !== k1 && k2, can].filter((x) => x?.x?.kq).map((x) => ({ ...x.x, ten: x === can ? `Lúc cạn (${x.ky})` : `Lúc muối thứ hai bắt đầu kết tinh (${x.ky})` })),
-    cuoi: { tp: ds.length ? ds[ds.length - 1].tp : M0 },
-  };
+// ---- Các dạng bài (ô nhập: m, a, b, k, x, ran, m1..m3, a1..a3, b1..b3; tim: đại lượng cần tìm)
+
+const giu3 = (c, de, rieng) => giuNhiet(ht3(c), { m: de.m, M0: tp3(de.a, de.b), tim: de.tim, ...rieng });
+const denPhanTram = (de) => ({ k: de.k || 'W', x: de.x });
+export const trangThai3 = (c, de) => moTaDiem(ht3(c), { m: de.m, M0: tp3(de.a, de.b) });
+export const bayHoiBaoHoa3 = (c, de) => giu3(c, de, { tac: 'bay-hoi', dung: 'bao-hoa' });
+export const bayHoiDen3 = (c, de) => giu3(c, de, { tac: 'bay-hoi', dung: 'phan-tram', dk: denPhanTram(de) });
+export const bayHoiMuoiHai3 = (c, de) => giu3(c, de, { tac: 'bay-hoi', dung: 'muoi-hai' });
+export const bayHoiCan3 = (c, de) => giu3(c, de, { tac: 'bay-hoi', dung: 'can' });
+export const bayHoiSach3 = (c, de) => giu3(c, de, { tac: 'bay-hoi', dung: 'sach' });
+export const themNuocTanHet3 = (c, de) => giu3(c, de, { tac: 'them-nuoc', dung: 'tan-het' });
+export const themNuocDen3 = (c, de) => giu3(c, de, { tac: 'them-nuoc', dung: 'phan-tram', dk: denPhanTram(de) });
+export function themNuocGiuMot3(c, de) {
+  if (!c.ran.has(de.ran)) return sai('Chưa chọn muối cần giữ lại.');
+  return giu3(c, de, { tac: 'them-nuoc', dung: 'tan-mot', dk: { giu: de.ran } });
 }
 
-/** Lượng cả hệ khi thêm hoặc bớt nước: muối giữ nguyên. */
-const theoMuoi = (c, m, M0) => (tp) => c.so.lam(m.nhan(M0.A.cong(M0.B)).chia(tp.A.cong(tp.B)));
-
-/** Thêm nước để hòa tan hết một muối, giữ lại muối kia. */
-export function themNuoc3(c, { m, a, b, ran }) {
-  const loi = [kiemLuong(m), kiemTp3(c, a, b)].filter(Boolean);
-  if (loi.length) return sai(...loi);
-  const { so, dv } = c;
-  const M0 = tp3(a, b);
-  if (a.cong(b).laKhong()) return sai('Hệ chỉ có nước, không có muối nào để hòa tan.');
-  const [th0] = phaTai3(c.dn, c.ran, M0, c.saiSo);
-  if (!th0) return sai(khongCoSo3(c, 'Điểm ban đầu M₀'));
-  if (!c.ran.has(ran)) return sai('Chưa chọn muối cần giữ lại.');
-  const { su: tatCa, hetSo } = suKien3(c, M0, NUOC3, 'Đường từ M₀ tới đỉnh H₂O', 1, [NUOC3, M0]);
-  const luongTai = theoMuoi(c, m, M0);
-  const doiTai = (tp) => so.lam(luongTai(tp).tru(m));
-  const i = tatCa.findIndex((x) => soMuoi(x.truoc) >= 2 && soMuoi(x.sau) === 1);
-  if (i < 0) {
-    if (soMuoi(th0) === 1) return sai(`Lúc đầu chỉ có ${dsPha3(c, th0).find((x) => x.endsWith('rắn'))}, không có muối thứ hai để hòa tan.`);
-    if (!soMuoi(th0) && th0.loai !== 'ran') return sai(`Lúc đầu ${moTaTh3(c, th0, true)}: chưa có tinh thể muối nào.`);
-    return sai(hetSo ? hetSoLieu3(c, hetSo) : 'Thêm nước tới đỉnh H₂O mà bảng không cho thấy lúc nào chỉ còn đúng một muối rắn.');
-  }
-  const k = tatCa[i];
-  const con = ranCuaTh(k.sau).find((x) => x !== KHOA_NUOC);
-  const tan = ranCuaTh(k.truoc).filter((x) => x !== KHOA_NUOC && x !== con).map((x) => tenPha(c.lop, x)).join(' và ');
-  const tenCon = tenPha(c.lop, con);
-  if (con !== ran) {
-    return sai(`Thêm nước thì ${tenPha(c.lop, ran)} tan hết trước (ở ${k.ky}), còn lại ${tenCon}: ở ${c.T} không giữ lại được ${tenPha(c.lop, ran)} bằng cách thêm nước.`,
-      `Muốn tách ${tenPha(c.lop, ran)} phải đổi cách, vd đổi nhiệt độ hoặc bay hơi.`);
-  }
-  const sau = tatCa.slice(i + 1).find((x) => !coMuoiRan(x.sau));
-  const su = tatCa.slice(0, i + 1);
-  tinhLuong(c, su, luongTai, doiTai);
-  k.x = donBay3(c, phaVung3(c.dn, c.ran, k.sau, k.tp), k.tp, k.m, k.ky);
-  const [S] = ranTrong(k.x);
-  const L = longTrong(k.x);
-  const dongLuong = (x) => [`m = m_{0} × {${so.gon(a)} + ${so.gon(b)}|${so.viet(x.tp.A)} + ${so.viet(x.tp.B)}} = ${so.viet(x.m)} ${dv}`, `Nước thêm = ${so.viet(x.m)} − ${so.gon(m)} = ${so.viet(x.doi)} ${dv}`];
-  return {
-    ketQua: [`Thêm ${so.viet(k.doi)} ${dv} nước thì ${tan} vừa tan hết (${k.ky}), còn lại ${S ? `${so.viet(S.m)} ${dv} ${tenCon} rắn` : tenCon}${L ? ` và ${so.viet(L.m)} ${dv} dung dịch` : ''}.`,
-      `Đó là lượng nước vừa đủ: ít hơn thì ${tenCon} còn lẫn ${tan}, nhiều hơn thì ${tenCon} tan bớt.`,
-      ...(S ? [`Phần rắn giữ lại chứa ${phanThu(c, S, M0, m)}.`] : []),
-      ...(sau ? [`Thêm quá ${so.viet(doiTai(sau.tp))} ${dv} nước thì ${tenCon} cũng tan hết.`] : [])],
-    buoc: [{ ten: 'Điểm hệ đi trên đường nào', dong: [], giai: ['Thêm nước thì tỉ lệ hai muối giữ nguyên, điểm hệ đi trên đường thẳng từ M₀ về đỉnh H₂O.',
-      'Lượng muối không đổi nên khối lượng cả hệ nhân với tổng % hai muối luôn bằng lượng muối lúc đầu.'] }, ...buocSuKien3(c, su, dongLuong)],
-    dienBien: bang3(c, { tenDoi: 'Nước đã thêm', hang: [{ ky: 'M₀', tp: M0, m, doi: KHONG, x: donBay3(c, th0, M0, m), ke: 'Ban đầu' }, ...su.map((x) => ({ ...x, ke: hoaDau(x.ke) }))] }),
-    hinh: { diem: [{ ky: 'M₀', tp: M0, vai: 'dau' }, ...su.map((x, j) => ({ ky: x.ky, tp: x.tp, vai: j === su.length - 1 ? 'cuoi' : 'su-kien' }))], mui: [[0, su.length]] },
-    donBay: k.x.kq ? [{ ...k.x, ten: `Lúc ${tan} vừa tan hết (${k.ky})` }] : [], cuoi: { tp: k.tp },
-  };
+/** Thêm một chất rắn vào hệ tới khi dung dịch vừa bão hòa. */
+export function themMuoi3(c, de) {
+  const X = chatRan3(c).find((d) => d.khoa === de.ran);
+  if (!X) return sai('Chưa chọn chất rắn đem thêm vào.');
+  return giu3(c, de, { tac: 'them-muoi', X: { tp: X.tp, goi: X.goi, khoa: X.khoa }, dung: 'bao-hoa' });
 }
 
-/** Thêm một chất rắn vào hệ: chất nào kết tinh, lúc nào. */
-export function themMuoi3(c, { m, a, b, ran }) {
-  const loi = [kiemLuong(m), kiemTp3(c, a, b)].filter(Boolean);
-  if (loi.length) return sai(...loi);
-  const { so, dv } = c;
-  const X = chatRan3(c).find((d) => d.khoa === ran);
-  if (!X) return sai('Chưa chọn chất rắn thêm vào.');
-  const M0 = tp3(a, b);
-  const [th0] = phaTai3(c.dn, c.ran, M0, c.saiSo);
-  if (!th0) return sai(khongCoSo3(c, 'Điểm ban đầu M₀'));
-  const k = ['A', 'B', 'W'].reduce((u, v) => (X.tp[v].tru(M0[v]).triTuyetDoi().soVoi(X.tp[u].tru(M0[u]).triTuyetDoi()) > 0 ? v : u));
-  if (X.tp[k].tru(M0[k]).laKhong()) return sai(`Hệ đã có đúng thành phần của ${X.ten}.`);
-  const { su, hetSo, dau } = suKien3(c, M0, X.tp, `Đường từ M₀ tới điểm ${X.ten}`);
-  const ngay = dau ? ranCuaTh(dau).filter((x) => x !== KHOA_NUOC && !ranCuaTh(th0).includes(x)) : [];
-  const luongTai = (tp) => so.lam(m.nhan(X.tp[k].tru(M0[k])).chia(X.tp[k].tru(tp[k])));
-  const doiTai = (tp) => so.lam(luongTai(tp).tru(m));
-  tinhLuong(c, su, luongTai, doiTai);
-  if (!su.length && !ngay.length) {
-    return sai(hetSo ? hetSoLieu3(c, hetSo) : ranCuaTh(th0).includes(X.khoa) ? `Hệ đã có ${X.ten} rắn: thêm ${X.ten} chỉ làm lượng ${X.ten} rắn tăng lên, dung dịch không đổi.`
-      : `Thêm ${X.ten} tới đâu thì hệ cũng không đổi pha theo bảng ${c.T}.`);
-  }
-  const k1 = su.find((x) => soMuoi(x.sau) > soMuoi(x.truoc));
-  const moi = k1 && ranCuaTh(k1.sau).filter((x) => x !== KHOA_NUOC && !ranCuaTh(k1.truoc).includes(x));
-  const goi = k === 'W' ? '%H₂O' : `%${c.ten[k]}`;
-  const dongLuong = (x) => [`m = ${so.gon(m)} × {${so.hieu(X.tp[k], M0[k])}|${so.hieu(X.tp[k], x.tp[k])}} = ${so.viet(x.m)} ${dv}`,
-    `${X.ten} đã thêm = ${so.viet(x.m)} − ${so.gon(m)} = ${so.viet(x.doi)} ${dv}`];
-  return {
-    ketQua: [...ngay.map((x) => `Vừa thêm ${X.ten} là ${tenPha(c.lop, x)} kết tinh ngay, vì dung dịch đã bão hòa ${tenPha(c.lop, x)}: ${X.ten} tan vào đẩy ${tenPha(c.lop, x)} ra khỏi dung dịch.`),
-      ...su.map((x) => `Thêm ${so.viet(x.doi)} ${dv} ${X.ten} thì ${x.ke} (${x.ky}).`),
-      ...(moi?.length && !moi.includes(X.khoa) ? [`Chất kết tinh đầu tiên là ${moi.map((x) => tenPha(c.lop, x)).join(' và ')} chứ không phải ${X.ten}: thêm ${X.ten} làm dung dịch không giữ nổi chất đó nữa, nó bị đẩy ra khỏi dung dịch.`] : []),
-      ...(hetSo ? [hetSoLieu3(c, hetSo)] : [])],
-    buoc: [{ ten: 'Điểm hệ đi trên đường nào', dong: [], giai: [`Thêm ${X.ten} thì điểm hệ đi trên đường thẳng từ M₀ về phía điểm ${X.ten} (${vietTp(c, X.tp)}).`,
-      `Bảo toàn theo ${goi}: m₀ × (${goi} của M₀) + m_{X} × (${goi} của X) = m × (${goi} của điểm hệ), với m = m₀ + m_{X}. Nên m = m₀ × {(${goi} của X) − (${goi} của M₀)|(${goi} của X) − (${goi} của điểm hệ)}.`] },
-    ...buocSuKien3(c, su, dongLuong)],
-    dienBien: bang3(c, { tenDoi: `${X.ten} đã thêm`, hang: [{ ky: 'M₀', tp: M0, m, doi: KHONG, x: donBay3(c, th0, M0, m), ke: 'Ban đầu' }, ...su.map((x) => ({ ...x, ke: hoaDau(x.ke) }))] }),
-    hinh: { diem: [{ ky: 'M₀', tp: M0, vai: 'dau' }, ...su.map((x, j) => ({ ky: x.ky, tp: x.tp, vai: j === su.length - 1 ? 'cuoi' : 'su-kien' })), { ky: 'X', tp: X.tp, vai: 'phu' }],
-      mui: [[0, su.length + 1]] },
-    donBay: [], cuoi: { tp: su.length ? su[su.length - 1].tp : M0 },
-  };
-}
-
-/** Muối kép gặp nước: bền thì tan thẳng, không bền thì phân hủy, một muối tách ra. */
+/** Muối kép gặp nước: bền thì tan thẳng tới lúc tan hết, không bền thì phân hủy, một muối tách ra. */
 export function muoiKep3(c, { m, ran }) {
-  const loi = kiemLuong(m, 'Lượng muối kép');
-  if (loi) return sai(loi);
-  const { so, dv } = c;
+  const { so, dv, ten, T } = c;
   const D = c.ran.get(ran);
   if (!D || D.tp.A.laKhong() || D.tp.B.laKhong()) return sai('Chọn một muối kép (chất rắn có cả hai muối).');
-  const tenD = tenPha(c.lop, ran);
+  const goi = c.goi(ran);
   const ben = phaKhiHoaTan(c.dn, D);
-  if (!ben) return sai(`Bảng ${c.T} chưa đủ số liệu để biết ${tenD} gặp nước thì thế nào.`);
-  const M0 = D.tp;
-  const { su: tatCa, hetSo } = suKien3(c, M0, NUOC3, `Đường từ điểm ${tenD} tới đỉnh H₂O`, 1, [NUOC3, M0]);
-  const luongTai = theoMuoi(c, m, M0);
-  const doiTai = (tp) => so.lam(luongTai(tp).tru(m));
-  const iHet = tatCa.findIndex((x) => !coMuoiRan(x.sau));
-  const su = iHet < 0 ? tatCa : tatCa.slice(0, iHet + 1);
-  tinhLuong(c, su, luongTai, doiTai);
   const benVung = ben === ran;
-  const kD = !benVung && su.find((x) => ranCuaTh(x.truoc).includes(ran) && !ranCuaTh(x.sau).includes(ran));
-  if (kD) kD.x = donBay3(c, phaVung3(c.dn, c.ran, kD.sau, kD.tp), kD.tp, kD.m, kD.ky);
-  const tan = iHet >= 0 ? su[iHet] : null;
-  const S = kD && ranTrong(kD.x).find((p) => p.khoa === ben);
-  const dongLuong = (x) => [`m = m_{0} × {${so.viet(M0.A)} + ${so.viet(M0.B)}|${so.viet(x.tp.A)} + ${so.viet(x.tp.B)}} = ${so.viet(x.m)} ${dv}`, `Nước thêm = ${so.viet(x.m)} − ${so.gon(m)} = ${so.viet(x.doi)} ${dv}`];
-  return {
-    ketQua: [benVung ? `${tenD} là muối kép bền ở ${c.T}: đường từ đỉnh H₂O tới điểm ${tenD} cắt đúng đường bão hòa của nó, nên gặp nước thì tan mà không bị phân hủy.`
-      : `${tenD} là muối kép không bền ở ${c.T}: đường từ đỉnh H₂O tới điểm ${tenD} cắt đường bão hòa của ${tenPha(c.lop, ben)}, nên gặp nước thì bị phân hủy, ${tenPha(c.lop, ben)} tách ra.`,
-    ...(kD ? [`Thêm ${so.viet(kD.doi)} ${dv} nước thì ${tenD} vừa phân hủy hết (${kD.ky})${S ? `, còn ${so.viet(S.m)} ${dv} ${tenPha(c.lop, ben)} rắn: đó là lượng ${tenPha(c.lop, ben)} nhiều nhất thu được` : ''}.`] : []),
-    ...(tan ? [`Thêm ${so.viet(tan.doi)} ${dv} nước thì tan hết hoàn toàn (${tan.ky}).`] : hetSo ? [hetSoLieu3(c, hetSo)] : [])],
-    buoc: [{ ten: 'Muối kép bền hay không', dong: [], giai: [`Kẻ đường từ đỉnh H₂O tới điểm ${tenD}. Đường này gặp đường bão hòa của chất nào thì dung dịch hòa tan ${tenD} sẽ bão hòa chất đó trước.`,
-      benVung ? `Ở đây gặp đường bão hòa của chính ${tenD}: muối kép bền.` : `Ở đây gặp đường bão hòa của ${tenPha(c.lop, ben)}: muối kép không bền, thêm nước là ${tenPha(c.lop, ben)} tách ra.`] },
-    ...buocSuKien3(c, su, dongLuong)],
-    dienBien: bang3(c, { tenDoi: 'Nước đã thêm', hang: [{ ky: 'D', tp: M0, m, doi: KHONG, x: null, ke: `Chỉ có ${tenD} rắn` }, ...su.map((x) => ({ ...x, ke: hoaDau(x.ke) }))] }),
-    hinh: { diem: [{ ky: 'D', tp: M0, vai: 'dau' }, ...su.map((x, j) => ({ ky: x.ky, tp: x.tp, vai: j === su.length - 1 ? 'cuoi' : 'su-kien' }))], mui: su.length ? [[0, su.length]] : [] },
-    donBay: kD?.x?.kq ? [{ ...kD.x, ten: `Lúc ${tenD} vừa phân hủy hết (${kD.ky})` }] : [], cuoi: { tp: (kD || tan || { tp: M0 }).tp },
+  const deBai = `Cho ${so.gon(m)} ${dv} ${goi} vào nước ở ${T}. Muối kép này bền hay không bền khi gặp nước? Thêm nước tới khi ${benVung || !ben ? 'muối kép vừa tan hết' : 'muối kép vừa phân hủy hết'}: cần bao nhiêu nước, khi đó hệ gồm những gì?`;
+  if (!ben) return { de: deBai, khongDuoc: [`Bảng ${T} chưa đủ số liệu để biết ${goi} gặp nước thì thế nào.`] };
+  const ht = ht3(c);
+  const viTri = { dong: [], phu: [], giai: [
+    `D là ${goi}: ${vietTp(c, D.tp)}, ${so.viet(D.tp.W)} % H₂O. ${D.tp.W.laKhong() ? `Muối kép khan nên D nằm trên cạnh ${ten.A}–${ten.B}.` : 'Muối kép ngậm nước nên D nằm bên trong tam giác.'}`,
+    'Kẻ đường thẳng từ đỉnh H₂O tới D. Đường này gặp đường bão hòa của chất nào trước thì dung dịch hòa tan D sẽ bão hòa chất đó trước.',
+    benVung ? `Ở ${T} đường này gặp đường bão hòa của chính ${goi}: muối kép bền, gặp nước thì tan mà không bị phân hủy.`
+      : `Ở ${T} đường này gặp đường bão hòa của ${c.goi(ben)}: muối kép không bền, gặp nước thì bị phân hủy, ${c.goi(ben)} tách ra.`] };
+  const duong = { ...ht.duong('them-nuoc', null, D.tp), ten: 'Đường từ D tới đỉnh H₂O',
+    giai: [`Thêm nước vào ${goi}: ${ten.A} và ${ten.B} giữ nguyên tỉ lệ của D, điểm hệ đi trên đường thẳng từ D về đỉnh H₂O.`] };
+  const ketThem = (x, S, { sau, luong }) => {
+    if (benVung) return [];
+    const R = x.kq?.pha?.find((p) => p.khoa === ben);
+    return [...(R ? [`Lúc này ${c.goi(ben)} rắn nhiều nhất (${so.viet(R.m)} ${dv}): thêm nước nữa thì ${c.goi(ben)} tan bớt.`] : []),
+      ...(sau ? [`Thêm quá ${so.viet(luong(sau.tp).d)} ${dv} nước thì ${sau.ke} (ở ${vietTp(c, sau.tp)}).`] : [])];
   };
+  return giuNhiet(ht, { m, M0: D.tp, kyDau: 'D', tac: 'them-nuoc', dung: benVung ? 'tan-het' : 'het-ran', dk: { khoa: ran }, tim: 'pha',
+    cauHoi: deBai, viTri, duong, ketThem });
 }
 
 /** Trộn hai hoặc ba phần (dung dịch hoặc hỗn hợp). Ba phần thì qua điểm trung gian K, chỉ là bước tính. */
-export function tron3(c, { m1, a1, b1, m2, a2, b2, m3 = null, a3 = null, b3 = null }) {
-  const { so, dv, ten } = c;
-  const ba = m3 != null || a3 != null || b3 != null;
-  if (ba && (m3 == null || a3 == null || b3 == null)) return sai('Phần 3 phải nhập đủ lượng và hai %, hoặc để trống cả ba ô.');
-  const phan = [[m1, a1, b1], [m2, a2, b2], ...(ba ? [[m3, a3, b3]] : [])];
-  const loi = phan.flatMap(([m, a, b], i) => [kiemLuong(m, `Lượng phần ${i + 1}`), kiemTp3(c, a, b, `Phần ${i + 1}`)]).filter(Boolean);
-  if (loi.length) return sai(...loi);
-  const D = phan.map(([m, a, b]) => ({ m, tp: tp3(a, b) }));
-  const tron = (x, y) => {
-    const m = so.lam(x.m.cong(y.m));
-    const [A, B] = ['A', 'B'].map((k) => so.lam(x.m.nhan(x.tp[k]).cong(y.m.nhan(y.tp[k])).chia(m)));
-    return { m, tp: tp3(A, B) };
-  };
-  const K = tron(D[0], D[1]);
-  const M = ba ? tron(K, D[2]) : K;
-  const [th] = phaTai3(c.dn, c.ran, M.tp, c.saiSo);
-  if (!th) return sai(khongCoSo3(c, 'Điểm trộn M'));
-  const x = donBay3(c, th, M.tp, M.m);
-  const buocTron = (p, q, kyP, kyQ, ky, mP, mQ) => ({ ten: `Trộn ${kyP} với ${kyQ} được ${ky}`, giai: [],
-    dong: [`m_{${ky}} = ${mP} + ${mQ} = ${so.viet(p.m.cong(q.m))} ${dv}`,
-      ...['A', 'B'].map((k) => `%${ten[k]} của ${ky} = {${so.gon(p.m)} × ${so.viet(p.tp[k])} + ${so.gon(q.m)} × ${so.viet(q.tp[k])}|${so.viet(p.m.cong(q.m))}} = ${so.viet((ky === 'K' || !ba ? K : M).tp[k])}`)] });
-  const kyK = ba ? 'K' : 'M';
-  return {
-    ketQua: [`Trộn xong được ${so.viet(M.m)} ${dv}: ${vietTp(c, M.tp)}.`, x.kq ? keCuoi3(c, x) : `Ở ${c.T}: ${moTaTh3(c, th, true)}.`],
-    buoc: [buocTron(D[0], D[1], 'D₁', 'D₂', kyK, so.gon(D[0].m), so.gon(D[1].m)),
-      ...(ba ? [{ ...buocTron(K, D[2], 'K', 'D₃', 'M', so.viet(K.m), so.gon(D[2].m)), giai: ['K chỉ là bước tính: trộn ba phần cùng lúc cũng ra đúng M, ở đây gộp hai phần trước cho dễ dùng đòn bẩy.'] }] : []),
-      { ten: 'Điểm trộn trên giản đồ', dong: [], giai: [ba ? 'K nằm trên đoạn D₁D₂, M nằm trên đoạn KD₃; mỗi điểm chia đoạn theo tỉ lệ ngược với lượng hai đầu (đòn bẩy).'
-        : 'M nằm trên đoạn D₁D₂, gần phần nặng hơn: D₁M : MD₂ = m₂ : m₁ (đòn bẩy ngược).', `Ở ${c.T} điểm M ${moTaTh3(c, th, true)}.`] }],
-    dienBien: null,
-    hinh: { diem: [...D.map((d, i) => ({ ky: `D${'₁₂₃'[i]}`, tp: d.tp, vai: 'dau' })), ...(ba ? [{ ky: 'K', tp: K.tp, vai: 'tam' }] : []), { ky: 'M', tp: M.tp, vai: 'cuoi' }],
-      mui: ba ? [[0, 3], [1, 3], [3, 4], [2, 4]] : [[0, 2], [1, 2]] },
-    donBay: x.kq ? [x] : [], cuoi: { tp: M.tp },
-  };
+export function tron3(c, de) {
+  const ba = de.m3 != null || de.a3 != null || de.b3 != null;
+  if (ba && (de.m3 == null || de.a3 == null || de.b3 == null)) return sai('Phần 3 phải nhập đủ lượng và hai %, hoặc để trống cả ba ô.');
+  const phan = [[de.m1, de.a1, de.b1], [de.m2, de.a2, de.b2], ...(ba ? [[de.m3, de.a3, de.b3]] : [])].map(([m, a, b]) => ({ m, tp: tp3(a, b) }));
+  return tronPhan(ht3(c), phan);
 }
+
+export { hoaDau };

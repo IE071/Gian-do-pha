@@ -60,9 +60,15 @@ export function bangBuoc({ cot, hang }) {
     h('tbody', {}, hang.map((r) => h('tr', {}, r.map((c, i) => h('td', { class: so[i] ? 'so' : null }, veCongThuc(c))))))));
 }
 
-/** Các bước giải [{ ten, giai, dong, bang? }] thành danh sách đánh số. */
+/** Phần tính phụ của một bước (nội suy, giải giao điểm), hiện thu gọn. */
+const phanPhu = (p) => h('details', { class: 'phu-buoc' }, h('summary', {}, p.ten),
+  h('div', { class: 'ds' }, (p.giai || []).map((x) => h('p', {}, veCongThuc(x))), (p.dong || []).map((x) => h('p', { class: 'cong-thuc' }, veCongThuc(x))), p.bang && bangBuoc(p.bang)));
+
+/** Các bước giải [{ ten, giai, dong, bang?, phu? }] thành danh sách đánh số. */
 export const dsBuoc = (buoc) => h('ol', { class: 'cac-buoc' }, buoc.map((b) => h('li', {}, h('h3', {}, b.ten),
-  b.giai.map((x) => h('p', {}, veCongThuc(x))), b.dong.map((x) => h('p', { class: 'cong-thuc' }, veCongThuc(x))), b.bang && bangBuoc(b.bang))));
+  b.giai.map((x) => h('p', {}, veCongThuc(x))), b.dong.map((x) => h('p', { class: 'cong-thuc' }, veCongThuc(x))), b.bang && bangBuoc(b.bang),
+  (b.doan || []).map((d) => [d.giai.map((x) => h('p', {}, veCongThuc(x))), d.dong.map((x) => h('p', { class: 'cong-thuc' }, veCongThuc(x)))]),
+  (b.phu || []).map(phanPhu))));
 
 /**
  * giai: [{ khoa, ten, kq, khongRo }] kèm giai.dv, giai.coTong; tab: khóa trường hợp đang xem.

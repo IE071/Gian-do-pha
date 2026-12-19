@@ -1,7 +1,7 @@
 // Chạy offline: cất sẵn mọi file của app, mở từ bộ nhớ trước, chỉ ra mạng khi cần.
 // Đoạn giữa hai dấu do cong-cu/dong-goi.ps1 tự ghi, đừng sửa tay.
 /* TEP-BAT-DAU */
-const PHIEN_BAN = '8e01337d79';
+const PHIEN_BAN = '99a458777c';
 const TEP = [
   './',
   './css/gian-do.css',
@@ -46,6 +46,7 @@ const TEP = [
   './js/tinh/bai-3ct-hai.js',
   './js/tinh/bai-3ct.js',
   './js/tinh/bai-chung.js',
+  './js/tinh/bai-giu-nhiet.js',
   './js/tinh/cong-thuc.js',
   './js/tinh/dang-bai.js',
   './js/tinh/don-bay.js',
@@ -53,9 +54,11 @@ const TEP = [
   './js/tinh/duong-2ct.js',
   './js/tinh/duong-3ct.js',
   './js/tinh/hinh-hoc.js',
+  './js/tinh/kiem-cheo.js',
   './js/tinh/lam-tron.js',
   './js/tinh/mo-ta-2ct.js',
   './js/tinh/mo-ta.js',
+  './js/tinh/nam-buoc.js',
   './js/tinh/nguyen-tu-khoi.js',
   './js/tinh/pha-3ct.js',
   './js/tinh/pha-don-bay.js',

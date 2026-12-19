@@ -12,7 +12,7 @@ const sw = await (await tai('sw.js')).text();
 
 nhom('file của app', () => {
   test('app không dùng gì trong thư mục test', () => {
-    for (const [t, nd] of Object.entries(chu)) dung(!/du-lieu-gia|\btest\/|SỐ LIỆU GIẢ|GIA_[A-Z]/.test(nd), `${t} có nhắc tới phần test`);
+    for (const [t, nd] of Object.entries(chu)) dung(!/du-lieu-gia|du-lieu-that|\btest\/|SỐ LIỆU GIẢ|GIA_[A-Z]|THAT[23]_/.test(nd), `${t} có nhắc tới phần test`);
     dung(dsTep.every((t) => !t.startsWith('test')));
   });
   test('mọi file được gọi tới đều có thật', () => {

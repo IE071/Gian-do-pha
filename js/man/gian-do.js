@@ -333,7 +333,7 @@ export function manGianDo(heId, bangId) {
   function xuatAnh() {
     const th = dangXem();
     const tomTat = th && g.M ? tomTatDonBay(th, { tenM: hinh.tenM(), dv: giai.dv, n: n() }) : '';
-    const ghiThem = dangBai() ? [`${tenDang(hinh.hai, g.bai.dang)}.`, ...bai.kq.ketQua.slice(0, 3)] : tomTat ? [tomTat] : [];
+    const ghiThem = dangBai() ? [`${tenDang(hinh.hai, g.bai.dang)}.`, `Đề bài: ${bai.kq.de}`, ...bai.kq.ketQua.slice(0, 4)] : tomTat ? [tomTat] : [];
     hopXuatAnh({ anh: hinh.anh(), ve: hinh.ve, kn, tuy: tuyVe(), ghiThem });
   }
 

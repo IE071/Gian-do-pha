@@ -4,9 +4,9 @@ App riêng cho một sinh viên kỹ thuật hóa học học Công nghệ muố
 Đọc `TIENDO.md` trước khi làm tiếp: ở đó có tiến độ, quyết định, việc kế tiếp.
 
 ## Quy tắc
-- Nói và viết giao diện bằng tiếng Việt, báo cáo ngắn gọn. Chỗ chưa rõ thì hỏi.
+- Nói và viết giao diện bằng tiếng Việt, báo cáo ngắn gọn. Chỗ chưa rõ thì hỏi. Viết "dung dịch" đầy đủ, không rút gọn thành "dịch".
 - Không bịa, không suy ra số liệu độ tan. App không có sẵn số liệu. Chỉ nội suy thẳng giữa hai điểm liền nhau trong cùng bảng và ghi rõ là nội suy. Nhiệt độ không có bảng thì báo không vẽ được.
-- Số liệu giả chỉ nằm trong `test/du-lieu-gia.js`, ghi rõ là giả, app không được nạp.
+- Số liệu giả chỉ nằm trong `test/du-lieu-gia.js`, ghi rõ là giả, app không được nạp. Số liệu người dùng đưa để thử đề mẫu nằm trong `test/du-lieu-that.js`, app cũng không nạp.
 - Làm theo giai đoạn. Xong một giai đoạn: chạy test, cập nhật `CLAUDE.md` và `TIENDO.md`, commit, chỉ cách mở app rồi DỪNG chờ người dùng thử.
 - HTML/CSS/JS thuần, không thư viện, không bước build, không gọi ra mạng. Máy không có Node, npm, Python. Đường dẫn trong app luôn tương đối (chạy dưới thư mục con của GitHub Pages).
 - Commit bằng tên chung đã đặt trong repo, không đưa email thật vào commit hay file. Không push nếu chưa được yêu cầu.
@@ -16,18 +16,19 @@ App riêng cho một sinh viên kỹ thuật hóa học học Công nghệ muố
 - Mở app: nhấp đúp `mo-app.cmd` (http://localhost:8123). Xem trong Claude: preview `gian-do`.
 - Test: `powershell -NoProfile -ExecutionPolicy Bypass -File cong-cu/chay-test.ps1` (chạy trong Edge ẩn, chỉ in test hỏng).
 - Trước mỗi commit có đổi file app: `powershell -NoProfile -ExecutionPolicy Bypass -File cong-cu/dong-goi.ps1` để ghi danh sách file và mã phiên bản vào `sw.js` (test sẽ báo nếu quên).
+- Xem nguyên văn lời giải vài đề (sửa danh sách trong `test/xem-loi-giai.js`): `powershell -NoProfile -ExecutionPolicy Bypass -File cong-cu/chay-test.ps1 -Trang test/xem-loi-giai.html` (luôn báo mã lỗi vì không phải trang test).
 
 ## Bản đồ file
 - `js/tinh/`: tính toán thuần, không đụng giao diện. `phan-so` (số hữu tỉ BigInt), `lam-tron` (làm tròn, viết số, đọc số), `cong-thuc`, `nguyen-tu-khoi`, `ten-chat`, `don-vi`, `hinh-hoc`.
   - 3 cấu tử: `toa-do` (tam giác ↔ thành phần), `vung` (chia vùng, trạng thái), `mo-ta` (lời giải thích), `pha-3ct` (các pha tại một điểm).
   - 2 cấu tử: `truc-2ct` (trục nhiệt độ – %), `vung-2ct` (nhánh, điểm ba pha, vùng, pha tại một điểm), `mo-ta-2ct`.
   - Đòn bẩy chung: `don-bay` (giải từng bước, hai chế độ làm tròn, cân bằng), `pha-don-bay` (lấy các pha cho đòn bẩy từ giản đồ).
-  - Bài tập: `dang-bai` (các dạng, ô nhập, `boiCanh`), `bai-chung`. 2 cấu tử: `duong-2ct` (dò đường ngang, dọc), `bai-2ct` (giữ nhiệt độ, phần dùng chung), `bai-2ct-nhiet` (đổi nhiệt độ). 3 cấu tử: `duong-3ct` (cắt đoạn thẳng với biên vùng), `bai-3ct` (một nhiệt độ), `bai-3ct-hai` (đổi nhiệt độ, chu trình). Kết quả `{ ketQua, buoc, dienBien, hinh, donBay, cuoi }` hoặc `{ khongDuoc: [lý do] }`.
+  - Bài tập: `dang-bai` (danh mục 25 dạng dùng chung cho 2 và 3 cấu tử, ghép ba ô thao tác / điều kiện dừng / cần tìm, lý do không làm được, ô nhập, `boiCanh`), `bai-chung`, `nam-buoc` (khung 5 bước, tên khoáng kèm công thức, đòn bẩy ở một điểm), `kiem-cheo` (kiểm tra chéo bằng đặt ẩn, giải hệ bằng phân số), `bai-giu-nhiet` (bộ máy chung cho thao tác giữ nhiệt độ: bay hơi, thêm nước, thêm muối, trạng thái, trộn; gọi bộ hàm riêng `ht2` hoặc `ht3`). 2 cấu tử: `duong-2ct` (dò đường ngang, dọc), `bai-2ct` (bộ hàm `ht2`, các dạng giữ nhiệt độ), `bai-2ct-nhiet` (đổi nhiệt độ, tìm nhiệt độ, kết tinh lại). 3 cấu tử: `duong-3ct` (cắt đoạn thẳng với biên vùng), `bai-3ct` (bộ hàm `ht3`, các dạng một nhiệt độ), `bai-3ct-hai` (đổi nhiệt độ, chu trình). Kết quả `{ de, ketQua, buoc (5 bước), kiemCheo, dienBien, hinh, donBay }` hoặc `{ de, khongDuoc: [lý do] }`. Mỗi bước `{ ten, giai, dong, doan?, phu?, bang? }`: `doan` là các đoạn hiện tiếp (câu rồi phép tính của nó), `phu` là phần tính phụ hiện thu gọn.
 - `js/du-lieu/`: `he` (cấu trúc hệ, bảng), `kiem-tra-bang` (báo lỗi, dựng đẳng nhiệt), `kiem-tra-2ct` (kiểm tra, gộp bảng 2 cấu tử), `doc-bang` (dán bảng, bảng ngang), `doc-pha-ran`, `gian-do` (cấu trúc giản đồ lưu, dựng lớp vẽ), `kho` (IndexedDB), `sao-luu` (file JSON).
 - `js/ve/`: `nen-ve` (phần vẽ chung: màu, điểm, nhãn, đòn bẩy, đường đi của bài tập), `ve-gian-do` (tam giác), `ve-2ct` và `truc` (nhiệt độ – %), `luoi`, `nhan` (xếp nhãn), `canh` / `canh-2ct` (tìm vật dưới con trỏ), `khung-nhin` (phóng, kéo), `cu-chi`, `xuat-png`.
 - `js/man/`: từng màn hình. Màn giản đồ: `gian-do` (chung) gọi `hinh-3ct` hoặc `hinh-2ct` (phần riêng từng loại hệ, cùng bộ hàm); `thong-tin` (khối thông tin, chú thích), `loi-giai` (khối lời giải đòn bẩy), `bai-tap` (khối bài tập: chọn dạng, nhập số, lời giải, vẽ đường đi), `giang-giai` (vì sao đòn bẩy ngược, tọa độ), `xuat-anh`.
 - `js/giao-dien/`: `dom`, `bieu-tuong`, `hop-thoai`, `bieu-thuc` (vẽ phân số, chỉ số dưới trong lời giải). `js/ung-dung.js`: trạng thái chung và lưu. `js/app.js`: điều hướng.
-- `css/`: `nen`, `khung`, `so-lieu`, `gian-do`. `cong-cu/`: script PowerShell. `test/`: thêm file test thì thêm tên vào `test/chay.js`.
+- `css/`: `nen`, `khung`, `so-lieu`, `gian-do`. `cong-cu/`: script PowerShell. `test/`: thêm file test thì thêm tên vào `test/chay.js`; `tro-giup-bai.js` là hàm chung cho test bài tập (giải một dạng, gom chữ lời giải, kiểm 5 bước và kiểm tra chéo).
 
 ## Quy ước code
 - Tên biến, hàm, file: tiếng Việt không dấu. Chú thích và chữ giao diện: có dấu.

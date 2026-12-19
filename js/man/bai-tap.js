@@ -1,19 +1,24 @@
-// Khối bài tập ở cột bên của màn giản đồ: chọn dạng bài, nhập số đề cho, xem lời giải từng bước; đường đi vẽ lên giản đồ.
+// Khối bài tập ở cột bên của màn giản đồ: chọn dạng bài (theo tên, hoặc theo thao tác + điều kiện dừng + cần tìm),
+// nhập số đề cho, xem đề bài bằng lời, đáp số, lời giải 5 bước và kiểm tra chéo; đường đi vẽ lên giản đồ.
 // Phần giải nằm ở js/tinh (dang-bai.js), ở đây chỉ đọc ô nhập và hiện kết quả.
 import { h, luaChon, nhomChon, oNhap } from '../giao-dien/dom.js';
+import { veCongThuc } from '../giao-dien/bieu-thuc.js';
 import { vietGon } from '../tinh/don-bay.js';
 import { KHOI_LUONG } from '../tinh/don-vi.js';
 import { docSo, vietNguyen } from '../tinh/lam-tron.js';
 import { PhanSo } from '../tinh/phan-so.js';
-import { O, boiCanh, dsDang } from '../tinh/dang-bai.js';
+import { DUNG, NHOM, O, THAO_TAC, TIM, boiCanh, danhMuc, doiBo, ghep, lyDoKhong, timDang } from '../tinh/dang-bai.js';
 import { bangBuoc, bangKetQua, dsBuoc, hinhDonBay } from './loi-giai.js';
 
 const tenDv = (bai) => KHOI_LUONG[bai?.dv]?.ten || 'g';
-const timDang = (laHai, id) => dsDang(laHai).find((d) => d.id === id) || null;
-export const tenDang = (laHai, id) => timDang(laHai, id)?.ten || '';
+export const tenDang = (laHai, id) => {
+  const d = timDang(laHai, id);
+  return d ? `Dạng ${d.so}. ${d.ten}` : '';
+};
 /** Các mục đòn bẩy tính được của kết quả bài. */
 const dsDB = (kq) => (kq?.donBay || []).filter((x) => x.kq && !x.kq.loi);
 const tenDB = (x) => x.ten || 'Điểm cuối';
+const thuong = (s) => s.charAt(0).toLowerCase() + s.slice(1);
 
 /** Nhãn ô k của dạng d: thay {muoi}, {B} bằng tên muối; ô khối lượng ghi thêm đơn vị. */
 function nhanO(d, k, chat, dv) {
@@ -21,26 +26,35 @@ function nhanO(d, k, chat, dv) {
   return O[k].loai === 'luong' ? chu.replace(/( \(|$)/, `, ${dv}$1`) : chu;
 }
 
+/** Bộ ba ô của bài: lấy từ bài đã lưu, thiếu thì theo dạng. */
+function boCua(laHai, bai) {
+  const d = bai?.dang ? timDang(laHai, bai.dang) : null;
+  return { tac: bai?.tac || d?.tac || 'doc', dung: bai?.dung || d?.dung[0] || 'khong', tim: bai?.tim || d?.tim[0] || 'pha' };
+}
+
 /** Trạng thái khi chọn dạng id: giữ số đã gõ, ô còn trống thì lấy từ điểm M và tổng lượng đang đặt. */
-export function chonDang(bai, id, g) {
+export function chonDang(bai, id, g, laHai) {
+  const d = timDang(laHai, id);
   const de = { ...(bai?.de || {}) };
   const dien = { m: g.tongLuong?.so?.trim(), a: g.M?.a, b: g.M?.b, t: g.M?.t };
   for (const [k, v] of Object.entries(dien)) if ((de[k] ?? '') === '' && v) de[k] = k === 'm' ? v : vietNguyen(v);
-  return { dang: id, de, dv: bai?.dv || g.tongLuong?.dv || 'g', mo: false };
+  return { dang: d?.id || id, tac: d?.tac, dung: d?.dung[0], tim: d?.tim[0], de, dv: bai?.dv || g.tongLuong?.dv || 'g', mo: false };
 }
 
 /** Đọc ô nhập rồi giải. Trả về { kq } (kết quả của dạng bài) hoặc { loi: [câu] } khi ô nhập chưa đúng. */
 export function giaiBai({ du, laHai }, bai, { n, cach }) {
-  const d = timDang(laHai, bai?.dang);
+  const d = bai?.dang ? timDang(laHai, bai.dang) : null;
   if (!d) return { loi: ['Chưa chọn dạng bài.'] };
+  if (!d.lam) return { loi: lyDoKhong(laHai, d) };
   const dv = tenDv(bai);
-  const de = {};
+  const de = { tim: d.tim.includes(bai.tim) ? bai.tim : d.tim[0] };
   const loi = [];
   for (const k of d.o) {
     const o = O[k];
     const chu = String(bai.de?.[k] ?? '').trim();
     const ten = nhanO(d, k, du.chat, dv);
     if (o.loai === 'lop') de[k] = Number(chu) || 0;
+    else if (o.loai === 'chat') de[k] = ['A', 'B', 'W'].includes(chu) ? chu : 'W';
     else if (o.loai === 'ran') {
       if (chu) de[k] = chu;
       else loi.push(`Chưa chọn ô "${ten}".`);
@@ -74,39 +88,75 @@ export function hinhBai(ketQua, laHai, chonDB, n) {
   };
 }
 
+/** Phần kiểm tra chéo: mỗi khối một lần cân bằng. */
+const veCheo = (kc) => h('div', { class: 'ds cheo' }, kc.buoc.map((b) => h('div', { class: 'ds' },
+  b.ten && h('h4', {}, b.ten), b.giai.map((x) => h('p', {}, veCongThuc(x))), b.dong.map((x) => h('p', { class: 'cong-thuc' }, veCongThuc(x))), b.bang && bangBuoc(b.bang))));
+
 function veKetQua(ketQua, { dv, n, chonDB, mo, khiChonDB }) {
   if (ketQua.loi) return h('div', { class: 'bao loi' }, h('ul', {}, ketQua.loi.map((x) => h('li', {}, x))));
   const { kq } = ketQua;
+  const deBai = kq.de && h('div', { class: 'de-bai ds' }, h('h3', {}, 'Đề bài'), h('p', {}, kq.de));
   if (kq.khongDuoc) {
-    return h('div', { class: 'bao canh-bao ds' }, h('strong', {}, 'Bài này không làm được'), kq.khongDuoc.map((x) => h('p', {}, x)));
+    return h('div', { class: 'ds' }, deBai, h('div', { class: 'bao canh-bao ds' }, h('strong', {}, 'Bài này không làm được'), kq.khongDuoc.map((x) => h('p', {}, x))));
   }
   const muc = (khoa, tieuDe, noiDung, macDinh = false) => h('details', { open: mo[khoa] ?? macDinh, ontoggle: (e) => { mo[khoa] = e.target.open; } },
     h('summary', {}, tieuDe), h('div', { class: 'ds' }, noiDung));
   const db = dsDB(kq);
+  const kc = kq.kiemCheo;
   return h('div', { class: 'ds' },
-    h('h3', { style: 'margin:0' }, 'Kết quả'),
+    deBai,
+    h('h3', {}, 'Đáp số'),
     h('ul', { class: 'ket-qua' }, kq.ketQua.map((x) => h('li', {}, x))),
-    kq.dienBien && h('h3', { style: 'margin:0' }, 'Diễn biến'), kq.dienBien && h('div', { class: 'dien-bien' }, bangBuoc(kq.dienBien)),
-    db.length > 0 && h('h3', { style: 'margin:0' }, db.length === 1 && db[0].ten ? `Lượng từng pha (${db[0].ten.charAt(0).toLowerCase()}${db[0].ten.slice(1)})` : 'Lượng từng pha'),
+    kc && h('p', { class: kc.khop ? 'phu' : 'bao canh-bao' }, `Kiểm tra chéo bằng đặt ẩn: ${thuong(kc.ket)}`),
+    muc('buoc', 'Lời giải 5 bước', dsBuoc(kq.buoc), true),
+    kc && muc('cheo', `Kiểm tra chéo bằng đặt ẩn (${kc.khop ? 'khớp' : 'có lệch'})`, veCheo(kc)),
+    kq.dienBien && h('h3', {}, 'Diễn biến'), kq.dienBien && h('div', { class: 'dien-bien' }, bangBuoc(kq.dienBien)),
+    db.length > 0 && h('h3', {}, db.length === 1 && db[0].ten ? `Lượng từng pha (${thuong(db[0].ten)})` : 'Lượng từng pha'),
     db.length > 0 && bangKetQua(Object.assign(db.map((x, i) => ({ ...x, khoa: String(i), ten: tenDB(x) })), { dv }), n),
     db.length > 1 && h('div', { class: 'ds' }, h('span', { class: 'phu' }, 'Đòn bẩy vẽ trên giản đồ'),
       nhomChon(db.map((x, i) => [String(i), tenDB(x)]), String(Math.min(chonDB, db.length - 1)), (v) => khiChonDB(Number(v)), 'Đòn bẩy vẽ trên giản đồ')),
-    muc('buoc', 'Lời giải từng bước', dsBuoc(kq.buoc), true),
-    db.map((x, i) => muc(`db${i}`, `Đòn bẩy từng bước${db.length > 1 ? `: ${tenDB(x).charAt(0).toLowerCase()}${tenDB(x).slice(1)}` : ''}`, dsBuoc(x.kq.buoc))));
+    db.map((x, i) => muc(`db${i}`, `Đòn bẩy từng bước${db.length > 1 ? `: ${thuong(tenDB(x))}` : ''}`, dsBuoc(x.kq.buoc))));
+}
+
+/** Chọn dạng bài theo tên: nhóm theo thao tác, dạng không làm được ở loại hệ này vẫn hiện nhưng không chọn được. */
+function chonTen(laHai, d, khiChon) {
+  const ghi = (x) => (x.lam ? '' : x.khong ? ` (${laHai ? 'chỉ có ở hệ 3 cấu tử' : 'chỉ có ở hệ 2 cấu tử'})` : ` (sẽ làm ở phần ${x.sau})`);
+  const ds = danhMuc(laHai);
+  return h('select', { 'aria-label': 'Dạng bài', onchange: (e) => khiChon(e.target.value) },
+    h('option', { value: '', selected: !d }, 'Chọn dạng bài'),
+    NHOM.map((ten, i) => h('optgroup', { label: ten }, ds.filter((x) => x.nhom === i)
+      .map((x) => h('option', { value: x.id, selected: d?.id === x.id, disabled: !x.lam }, `${x.so}. ${x.ten}${ghi(x)}`)))));
 }
 
 /**
- * Khối bài tập. bai: trạng thái lưu trong phiên { dang, de: { ô: chuỗi }, dv, mo (đang hiện lời giải) } hoặc null.
+ * Khối bài tập. bai: trạng thái lưu trong phiên { dang, tac, dung, tim, de: { ô: chuỗi }, dv, mo (đang hiện lời giải) } hoặc null.
  * ketQua: kết quả giaiBai đang hiện. khiNhap(): vừa gõ vào ô (chỉ cần lưu); khiDoi(baiMoi, giaiNgay): đổi dạng, đơn vị, nhiệt độ hoặc bấm Giải.
  */
 export function khoiBaiTap({ du, laHai, g, bai, ketQua, chonDB, n, cach, mo, khiNhap, khiDoi, khiBo, khiChonDB, khiDoiLamTron }) {
-  const d = timDang(laHai, bai?.dang);
+  const d = bai?.dang ? timDang(laHai, bai.dang) : null;
+  const bo = boCua(laHai, bai);
+  const doiBa = (k, v) => {
+    const moi = doiBo(laHai, bo, k, v);
+    const { muc } = ghep(laHai, moi.tac, moi.dung, moi.tim);
+    khiDoi(muc ? { ...chonDang(bai, muc.id, g, laHai), ...moi } : { de: {}, dv: 'g', ...bai, dang: null, ...moi, mo: false }, false);
+  };
+  const khong = danhMuc(laHai).filter((x) => !x.lam);
   const dau = [
     h('h2', { style: 'margin:0' }, 'Bài tập'),
-    oNhap('Dạng bài', luaChon([['', 'Chọn dạng bài'], ...dsDang(laHai).map((x) => [x.id, x.ten])], d?.id || '', (id) => khiDoi(id ? chonDang(bai, id, g) : null, false))),
+    oNhap('Dạng bài', chonTen(laHai, d, (id) => khiDoi(id ? chonDang(bai, id, g, laHai) : null, false))),
+    h('div', { class: 'bai-luoi bo-ba' },
+      oNhap('Thao tác', luaChon(THAO_TAC, bo.tac, (v) => doiBa('tac', v))),
+      oNhap('Điều kiện dừng', luaChon(DUNG, bo.dung, (v) => doiBa('dung', v))),
+      oNhap('Cần tìm', luaChon(TIM, bo.tim, (v) => doiBa('tim', v)))),
+    khong.length > 0 && h('details', { class: 'phu' }, h('summary', {}, `Vì sao có ${khong.length} dạng không chọn được ở hệ ${laHai ? 2 : 3} cấu tử`),
+      h('ul', { class: 'ket-qua' }, khong.map((x) => h('li', {}, lyDoKhong(laHai, x).join(' '))))),
   ];
-  if (!d) {
-    return [...dau, h('p', { class: 'phu', style: 'margin:0' }, 'Chọn dạng bài rồi nhập số đề cho. App giải từng bước, nêu biến đổi về pha và lượng, vẽ đường đi lên giản đồ. Bài không làm được thì app nói vì sao.')];
+  if (!bai) {
+    return [...dau, h('p', { class: 'phu', style: 'margin:0' }, 'Chọn dạng bài theo tên, hoặc chọn thao tác, điều kiện dừng và đại lượng cần tìm. Nhập số đề cho rồi bấm Giải: app viết lại đề bằng lời, giải 5 bước, kiểm tra chéo bằng đặt ẩn và vẽ đường đi lên giản đồ. Bài không làm được thì app nói vì sao.')];
+  }
+  if (!d || !d.lam) {
+    const { ly } = ghep(laHai, bo.tac, bo.dung, bo.tim);
+    return [...dau, h('div', { class: 'bao canh-bao ds' }, h('strong', {}, 'Chưa giải được tổ hợp này'), ly.map((x) => h('p', {}, x)))];
   }
   const dv = tenDv(bai);
   const lop = Number(bai.de.lop) || 0;
@@ -120,6 +170,10 @@ export function khoiBaiTap({ du, laHai, g, bai, ketQua, chonDB, n, cach, mo, khi
     const { loai, tuy } = O[k];
     const ten = nhanO(d, k, du.chat, dv);
     if (loai === 'lop') return oNhap(ten, luaChon(du.lop.map((l, i) => [String(i), `${vietNguyen(l.nhietDo)} °C`]), String(lop), (v) => doi(k, v, true)));
+    if (loai === 'chat') {
+      if (!['A', 'B', 'W'].includes(bai.de[k])) bai.de[k] = 'W';
+      return oNhap(ten, luaChon([['W', 'H₂O'], ['A', du.chat.A.ten], ['B', du.chat.B?.ten || '']], bai.de[k], (v) => doi(k, v)));
+    }
     if (loai === 'ran') {
       const ds = (d.chon ? d.chon(c) : []).map((x) => [x.khoa, x.ten]);
       if (!ds.some(([v]) => v === bai.de[k])) bai.de[k] = ds[0]?.[0] || '';
@@ -129,7 +183,7 @@ export function khoiBaiTap({ du, laHai, g, bai, ketQua, chonDB, n, cach, mo, khi
       placeholder: tuy ? 'để trống được' : '', oninput: (e) => doi(k, e.target.value) }));
   });
   const coLuong = d.o.some((k) => O[k].loai === 'luong');
-  const canHai = d.hai && (!Array.isArray(du.lop) || du.lop.length < 2);
+  const canHai = d.haiNhiet && (!Array.isArray(du.lop) || du.lop.length < 2);
   const form = h('form', { class: 'ds', onsubmit: (e) => { e.preventDefault(); khiDoi({ ...bai, mo: true }, true); } },
     h('div', { class: 'bai-luoi' }, o,
       coLuong && oNhap('Đơn vị khối lượng', luaChon(Object.entries(KHOI_LUONG).map(([k, v]) => [k, v.ten]), bai.dv || 'g', (v) => { bai.dv = v; khiDoi(bai, false); }))),
