@@ -47,3 +47,13 @@ App riêng cho một sinh viên kỹ thuật hóa học học Công nghệ muố
 - Điều kiện dừng (dạng 5, 9, 11): một %, hai ba % (kiểm tra trên tia theo dung sai, mặc định 0,5; lệch thì không giải), chạm một đường, hoặc tới một điểm. Tất cả quy về một điểm dừng rồi dùng `denDiem`.
 - Bộ giải sơ đồ: sơ đồ là dữ liệu `{ dong: { mã: { tp } }, khoi: [{ vao, ra }] }`, mỗi thiết bị cân bằng A, B, nước; khử Gauss trên `PhanSo`.
 - Test có số phải ghi bộ nguyên tử khối (lớp học: H=1, O=16, Na=23, Mg=24, S=32, Cl=35,5, K=39, Ca=40; hoặc IUPAC) và dung sai nếu so với tài liệu.
+
+## Đưa lên mạng (GitHub Pages)
+- `.github/workflows/trien-khai.yml`: push lên `main` thì chạy trên Windows: `dong-goi.ps1` → `chay-test.ps1` → `xuat-trang.ps1` (chỉ chép file app vào `_site`) → đăng lên Pages. Test hỏng thì không đăng, trang cũ giữ nguyên. Không có bước build; đường dẫn đều tương đối nên chạy ở mọi tên repo.
+- Cài một lần trên GitHub: repo Public; Settings → Pages → Build and deployment → Source: **GitHub Actions**. Địa chỉ: `https://<tên-tài-khoản>.github.io/<tên-repo>/`.
+- **Cách cập nhật** sau khi sửa app:
+  1. `powershell -NoProfile -ExecutionPolicy Bypass -File cong-cu/dong-goi.ps1`
+  2. `powershell -NoProfile -ExecutionPolicy Bypass -File cong-cu/chay-test.ps1`
+  3. `git add -A`, `git commit -m "mô tả ngắn"`, `git push` (chỉ push khi người dùng yêu cầu).
+  4. Xem tab Actions, chờ dấu xanh. Mở app trên máy, bấm **Cập nhật** khi hiện "Có bản app mới" (chưa hiện thì đóng hẳn rồi mở lại; có thể phải chờ tới 10 phút).
+- Số liệu lưu theo từng máy và từng địa chỉ: chuyển bằng xuất, nhập file.

@@ -1,0 +1,46 @@
+# Mỗi lần push lên main: ghi lại phiên bản trong sw.js, chạy test, đạt hết mới đưa lên GitHub Pages.
+name: Triển khai GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  dung:
+    # Chạy trên Windows để dùng nguyên các script PowerShell và Edge như trên máy nhà.
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Ghi danh sách file và phiên bản vào sw.js
+        shell: powershell
+        run: powershell -NoProfile -ExecutionPolicy Bypass -File cong-cu/dong-goi.ps1
+      - name: Chạy test
+        shell: powershell
+        run: powershell -NoProfile -ExecutionPolicy Bypass -File cong-cu/chay-test.ps1 -GiayToiDa 300
+      - name: Gom file của app
+        shell: powershell
+        run: powershell -NoProfile -ExecutionPolicy Bypass -File cong-cu/xuat-trang.ps1
+      - uses: actions/configure-pages@v6
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: _site
+
+  trien-khai:
+    needs: dung
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.pages.outputs.page_url }}
+    steps:
+      - id: pages
+        uses: actions/deploy-pages@v5

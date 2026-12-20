@@ -253,3 +253,7 @@ Quy tắc đợt: kế hoạch ngắn trong plan mode trước khi sửa. Mọi 
 - Test `test/so-do.test.js` (bộ IUPAC, dung sai 0,5 %). Tổng 335 đạt. Bộ lớp học (đang là mặc định của app): epsomit 153,75 g cho 100 g nguyên liệu.
 - Ngoài danh sách yêu cầu chưa làm gì thêm. Chưa xem trên app: giao diện điện thoại.
 
+
+## Đưa lên GitHub Pages (20/12/2026)
+- Đã thêm workflow và `cong-cu/xuat-trang.ps1`; cách cài và cập nhật ghi ở mục "Đưa lên mạng" trong `CLAUDE.md`. Không sửa file app. 335 test đạt; bản xuất chạy dưới `/ten-repo/`, cất offline đủ 86 file.
+- Chờ người dùng: tạo repo, push, chọn Source = GitHub Actions. Workflow chưa chạy thật trên GitHub.
