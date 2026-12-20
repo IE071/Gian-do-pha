@@ -9,6 +9,7 @@ import { kiemLuong } from './bai-2ct.js';
 import { kiemCheo } from './kiem-cheo.js';
 import { cauPha, gop, goiPha, namBuoc, phanDonBay, vietCacPha } from './nam-buoc.js';
 import { tp3 } from './duong-3ct.js';
+import { chuTrinhKep } from './bai-chu-trinh.js';
 import { donBay3, giao3, keLuong3, khongCoSo3, kiemTp3, moTaTh3, NUOC3, suKien3, taoBoi3, TT3, viTri3, vietTp } from './bai-3ct.js';
 
 const KHONG = PhanSo.KHONG;
@@ -207,7 +208,8 @@ const truongHai = (e, khoa, ran) => ({ luc: null, loai: 'L1', vung: null, pha: [
  * Nguyên liệu F (m, a, b) trộn với nước cái Eₗ ở nhiệt độ cao: muối cần thu tan hết, muối kia lọc bỏ, được dung dịch Eₙ.
  * Thêm nước (hoặc bay hơi) tới P trên đường nối muối cần thu với Eₗ, làm lạnh: thu muối, nước cái đúng Eₗ quay về.
  */
-export function chuTrinh3(c0, { m, a, b, ran }) {
+export function chuTrinh3(c0, de) {
+  const { m, a, b, ran } = de;
   const cs0 = c0.du.lop.map((_, i) => taoBoi3(c0.du, i, c0.tuy));
   const tenS0 = ran && goiRan(cs0, ran);
   const deBai = `Tách ${tenS0 || 'một muối'} khỏi ${c0.so.gon(m)} ${c0.dv} nguyên liệu F (${vietTp(c0, tp3(a, b), true)}) bằng chu trình hòa tan nóng, kết tinh lạnh, nước cái quay vòng. Mỗi lượt thu được bao nhiêu muối, cần thêm hoặc bay hơi bao nhiêu nước, nước cái quay vòng bao nhiêu?`;
@@ -226,6 +228,11 @@ export function chuTrinh3(c0, { m, a, b, ran }) {
   const F = tp3(a, b);
   if (F[k].laKhong()) return kd(deBai, `Nguyên liệu không có ${ten[k]}.`);
   const [hN, hL] = [cN, cL].map((x) => diemHai(x, ran, k));
+  if (!hN || !hL) {
+    // Có muối kép chen giữa hai muối thì dựng sơ đồ có hoàn lưu (bai-chu-trinh.js).
+    const kep = chuTrinhKep(c0, de, `Tách ${ten.A} và ${ten.B} từ ${so.gon(m)} ${dv} nguyên liệu F (${vietTp(c0, F, true)}) bằng sơ đồ công nghệ có nước cái quay vòng, dùng hai nhiệt độ ${cN.T} và ${cL.T}. Tính khối lượng mọi dòng và lượng sản phẩm.`);
+    if (kep) return kep;
+  }
   for (const [h, x] of [[hN, cN], [hL, cL]]) {
     if (!h) return kd(deBai, `Bảng ${x.T} không có điểm bão hòa cùng lúc ${tenS} và một muối chỉ chứa ${ten[j]}, nên không dựng được chu trình.`);
   }

@@ -5,7 +5,7 @@
 2. **Giản đồ 2 cấu tử và đòn bẩy**: xong, người dùng đã duyệt.
 3. **Dạng bài tập**: bản đầu đã commit (ccdf39a). Người dùng thử xong, gửi yêu cầu bổ sung ngày 19/12/2026: làm lại theo bộ tên chung, đề bằng lời, lời giải 5 bước, kiểm tra chéo, thêm chế độ luyện. Kế hoạch 4 phần đã duyệt ("Duyệt, làm phần 1."); Phần 1 xong, chờ người dùng thử. Xem mục "Giai đoạn 3b" cuối file.
 4. **Chế độ học và luyện**, hướng dẫn GitHub Pages và cài điện thoại: chưa làm. Cần mô tả quy trình trên lớp trước.
-5. **Đợt 4 phần (yêu cầu 20/12/2026)**: Phần 1 xong, chờ người dùng thử. Phần 2–4 chưa làm, mỗi phần chờ người dùng đồng ý. Xem mục "Đợt 4 phần" cuối file. Dạng 24 cũ (so sánh phương án) và chế độ luyện của giai đoạn 3b tạm gác.
+5. **Đợt 4 phần (yêu cầu 20/12/2026)**: Cả 4 phần đã làm, chờ người dùng thử. Xem mục "Đợt 4 phần" cuối file. Dạng 24 cũ (so sánh phương án) và chế độ luyện của giai đoạn 3b tạm gác.
 
 Mỗi giai đoạn xong: chạy test, cập nhật CLAUDE.md và file này, commit, chỉ cách thử, dừng chờ.
 
@@ -103,7 +103,7 @@ Vẽ và màn hình
 Test: số giả có dạng eutecti đơn giản, hydrat không bền kèm độ tan giảm theo nhiệt độ, hydrat bền; đòn bẩy 2 và 3 pha ở cả hai chế độ làm tròn.
 
 ## Việc kế tiếp
-- Chờ người dùng thử Phần 3 của đợt 4 phần. Được đồng ý thì làm Phần 4 (kế hoạch ngắn trong plan mode trước).
+- Đợt 4 phần đã xong, chờ người dùng thử Phần 4.
 - Nhãn vùng quá hẹp nằm ngoài vùng, có dây dẫn; khi có đòn bẩy, nhãn có thể nằm trên đoạn đòn bẩy (chữ có viền trắng nên vẫn đọc được). Người dùng kéo nhãn được.
 
 ## Đang chờ người dùng (không bắt buộc)
@@ -246,14 +246,10 @@ Quy tắc đợt: kế hoạch ngắn trong plan mode trước khi sửa. Mọi 
 - Test `test/dieu-kien-dung.test.js` (25 °C, bộ IUPAC, dung sai ±0,1). Tổng 329 đạt. Chưa xem trên app: chạm đường, tới điểm theo tên, giao diện điện thoại.
 
 
-### Phần 4 (chưa làm): giải sơ đồ công nghệ có hoàn lưu
-- Lỗi cần sửa: bài tách K₂SO₄ và MgSO₄ từ hỗn hợp 25 % K₂SO₄ – 75 % MgSO₄ báo "không làm được" ("Bảng 50 °C không có điểm bão hòa cùng lúc arcanit (K₂SO₄) và một muối chỉ chứa MgSO₄"), do khuôn "hai muối đơn". Hệ này có muối kép chen giữa ở cả hai nhiệt độ.
-- Bộ giải tổng quát. Thiết bị: hòa tan/hòa loãng, bay hơi, kết tinh/làm lạnh, lọc, rửa/sấy, nung, trộn/chia. Dòng: khối lượng, thành phần chất và pha. Mỗi thiết bị khai báo điểm đầu, thao tác, điều kiện dừng (Phần 3), pha rắn thu. Cân bằng khối lượng cả chu trình thành hệ phương trình, giải bằng khử Gauss hoặc lặp; báo hội tụ, số lần lặp, sai số từng chất. Ổn định khi K₂SO₄ ra = vào và MgSO₄ ra = vào. Chọn được chỗ bắt đầu giải và lượng nguyên liệu (mặc định 100 kg).
-- Dạng sản phẩm: ưu tiên MgSO₄ khan; chấp nhận epsomit, MgSO₄·6H₂O, có tùy chọn "nung/sấy về khan". Quy đổi theo khối lượng mol (ghi bộ nguyên tử khối); báo khối lượng hydrat, MgSO₄ khan tương đương, nước kết tinh, độ tinh khiết. Không tách được thì nêu lý do thật (vd vùng đó là muối kép).
-- Quy trình mẫu (phương án A): F = 100 kg (25 % K₂SO₄, 75 % MgSO₄ khan), bảng 50 °C và 25 °C như Phần 1.
-  1. F + E₂₅ hoàn lưu + P₅₀ hoàn lưu, bay hơi ở 50 °C tới N₁ (giao tia với cạnh leonit – điểm bất biến thích hợp); lọc nóng được leonit L và E₅₀.
-  2. E₅₀ + nước → Z (đủ loãng để không sinh senit), làm lạnh về 25 °C: epsomit + E₂₅ (hoàn lưu).
-  3. L + nước → N₃, ở 50 °C cho K₂SO₄ rắn + P₅₀ (hoàn lưu); sấy K₂SO₄.
-  4. Nung epsomit thành MgSO₄ khan.
-- Tọa độ tài liệu (% K₂SO₄ ; % MgSO₄, nguyên tử khối chính xác): W (0;0), K (100;0), M (0;100), F (25;75), S (43,27;29,89), L (47,52;32,83), Ep (0;48,83), Hx (0;52,69), A (10,75;0), B (0;27,0), P₂₅ (10,8;12,6), E₂₅ (4,0;26,3), C (14,2;0), D (0;33,2), P₅₀ (13,0;17,1), E₅₀ (4,4;32,1). Bộ lớp học epsomit 48,78 % nên kết quả lệch nhẹ.
-- Test (bộ IUPAC, dung sai 0,5 % tương đối): hội tụ, sai số mỗi chất < 1e-6 tương đối. Z ≈ (3,78 ; 27,56), m_Z ≈ 2756,12 kg; E₂₅ ≈ 2602,52 kg; epsomit ≈ 153,59 kg chứa đúng 75 kg MgSO₄; E₅₀ ≈ 2365,9 kg; nước pha loãng ≈ 390 kg; K₂SO₄ sản phẩm = 25 kg, có báo độ tinh khiết. Quy đổi epsomit ↔ khan khớp khối lượng mol. Thiếu thông số (vd nhiệt độ không có bảng) thì báo đúng lý do.
+### Phần 4 đã làm (20/12/2026, chờ người dùng thử): chu trình có hoàn lưu
+- Người dùng chọn "app tự dựng sơ đồ"; chưa có màn tự ghép thiết bị.
+- Dạng 25: không dựng được khuôn hai muối đơn vì có muối kép chen giữa thì dựng sơ đồ phương án A: bay hơi nóng + lọc muối kép, pha loãng nước lọc, làm lạnh, thêm nước vào muối kép, nung. Ô mới "Dạng muối ngậm nước lấy ra", "Bắt đầu giải từ" (hai ô này không có tác dụng ở khuôn hai muối đơn).
+- Bộ giải `tinh/so-do.js` (dòng + thiết bị, khử Gauss trên phân số, sai số từng chất); dựng sơ đồ ở `tinh/bai-chu-trinh.js`.
+- Test `test/so-do.test.js` (bộ IUPAC, dung sai 0,5 %). Tổng 335 đạt. Bộ lớp học (đang là mặc định của app): epsomit 153,75 g cho 100 g nguyên liệu.
+- Ngoài danh sách yêu cầu chưa làm gì thêm. Chưa xem trên app: giao diện điện thoại.
+

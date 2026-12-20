@@ -5,6 +5,7 @@ import * as ngang from './bai-2ct.js';
 import * as doc from './bai-2ct-nhiet.js';
 import * as ba from './bai-3ct.js';
 import * as hai from './bai-3ct-hai.js';
+import { BAT_DAU, DANG_RA } from './bai-chu-trinh.js';
 import * as qd from './bai-quy-doi.js';
 import { KHOA_NUOC } from './vung.js';
 import { tenDayDu } from './nam-buoc.js';
@@ -47,6 +48,8 @@ export const O = {
   wP: { nhan: '% H₂O của điểm cuối', loai: 'phan', tuy: true },
   dungSai: { nhan: 'Dung sai, % (để trống: 0,5)', loai: 'phan', tuy: true },
   duong: { nhan: 'Đường cần chạm', loai: 'chon' },
+  dangRa: { nhan: 'Dạng muối ngậm nước lấy ra', loai: 'chon' },
+  batDau: { nhan: 'Bắt đầu giải từ', loai: 'chon' },
   diemTen: { nhan: 'Điểm cần tới', loai: 'chon' },
   tP: { nhan: 'Nhiệt độ hệ cuối, °C (để trống: như hệ đầu)', loai: 'nhiet', tuy: true },
   ranThu: { nhan: 'Chất rắn cần thu nhiều nhất', loai: 'ran' },
@@ -208,7 +211,7 @@ export const DANH_MUC = [
   { so: 24, id: 'so-sanh', ten: 'So sánh các phương án', nhom: 7, tac: 'quy-trinh', dung: ['theo-de'], tim: ['phuong-an'], hai: { sau: 3 }, ba: { sau: 3 } },
   { so: 25, id: 'chu-trinh', ten: 'Chu trình tách hai muối bằng hai nhiệt độ', nhom: 7, tac: 'quy-trinh', dung: ['theo-de'], tim: ['muoi', 'nuoc'],
     hai: { khong: `${MOT_MUOI}, không có hai muối để tách.` },
-    ba: { o: ['m', 'a', 'b', 'ran'], haiNhiet: true, chon: muoiDon, giai: hai.chuTrinh3,
+    ba: { o: ['m', 'a', 'b', 'ran', 'dangRa', 'batDau'], haiNhiet: true, chon: { ran: muoiDon, dangRa: DANG_RA, batDau: BAT_DAU }, giai: hai.chuTrinh3,
       nhan: { m: 'Lượng nguyên liệu', a: '% {muoi} trong nguyên liệu', b: '% {B} trong nguyên liệu', ran: 'Muối cần thu' } } },
 ];
 
