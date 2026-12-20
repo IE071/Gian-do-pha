@@ -1,7 +1,7 @@
 // Chạy offline: cất sẵn mọi file của app, mở từ bộ nhớ trước, chỉ ra mạng khi cần.
 // Đoạn giữa hai dấu do cong-cu/dong-goi.ps1 tự ghi, đừng sửa tay.
 /* TEP-BAT-DAU */
-const PHIEN_BAN = 'b54c469eb5';
+const PHIEN_BAN = '60d9d2be75';
 const TEP = [
   './',
   './css/gian-do.css',

@@ -2,7 +2,7 @@
 import { hienCongThuc, khoaChat } from './cong-thuc.js';
 import { vietNguyen, vietSo } from './lam-tron.js';
 import { tenChat, tenKhoang } from './ten-chat.js';
-import { kieuDiemHaiPha, KHOA_NUOC, phaKhiHoaTan, phanB, xacDinh } from './vung.js';
+import { chatRanTai, kieuDiemHaiPha, KHOA_NUOC, phaKhiHoaTan, phanB, xacDinh } from './vung.js';
 
 const hoa = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 export const nhietDo = (lop) => `${vietNguyen(lop.nhietDo)} °C`;
@@ -22,8 +22,34 @@ export function tenVung(lop, v) {
   return ['L', ...v.pha.map((k) => (k === KHOA_NUOC ? 'nước đá' : lop.ran.get(k).kyHieu))].join(' + ');
 }
 
-/** Giải thích một vùng: { tieuDe, trangThai, pha: [...], yNghia }. */
-export function moTaVung(lop, v) {
+/** Vùng toàn rắn. Có p = { a, b } thì nói đúng những chất rắn có ở p, không thì liệt kê các tam giác. */
+function moTaRanKho(lop, p) {
+  const chung = 'Nước quá ít nên không còn dung dịch, nước còn lại nằm trong tinh thể ngậm nước.';
+  const kho = { tieuDe: 'Vùng chỉ có chất rắn', trangThai: 'Không còn dung dịch', pha: ['chất rắn'] };
+  const tamGiac = lop.dn.ranKho?.tamGiac || [];
+  if (!tamGiac.length) {
+    return { ...kho, yNghia: `${chung} Bảng độ tan chỉ cho biết chất rắn nằm cân bằng với dung dịch, nên chưa kết luận được ở đây gồm những chất rắn nào.` };
+  }
+  const ds = (p && chatRanTai(lop.dn, p)) || null;
+  const ten = (t) => t.map((x) => tenPha(lop, x.khoa));
+  const coDinhHinhThuc = (ds || tamGiac.flat()).find((x) => lop.ran.get(x.khoa).hinhThuc);
+  let ghiThem = '';
+  if (coDinhHinhThuc) {
+    const muoi = tenPha(lop, coDinhHinhThuc.khoa);
+    ghiThem = ` ${muoi} khan ở đây chỉ là đầu mút hình thức: bảng ${nhietDo(lop)} không có hydrat nào ít nước hơn, nên trong thực tế phần này có thể là một hydrat thấp hơn mà số liệu không có.`;
+  }
+  const quyUoc = 'Cách chia tam giác (đường nét đứt) theo quy ước giáo trình, bảng độ tan không đo cân bằng giữa các chất rắn.';
+  if (!ds) {
+    return { ...kho, yNghia: `${chung} Vùng này chia thành các tam giác ${tamGiac.map((t) => ten(t).join(' – ')).join('; ')}: điểm nằm trong tam giác nào thì gồm ba chất rắn ở ba đỉnh đó. ${quyUoc}${ghiThem}` };
+  }
+  const moTa = ten(ds);
+  const viTri = ['', `trùng điểm ${moTa[0]}`, `trên đoạn nối ${moTa.join(' – ')}`, `trong tam giác ${moTa.join(' – ')}`][ds.length];
+  return { ...kho, tieuDe: `Vùng toàn rắn (${moTa.join(' + ')})`, pha: moTa.map((x) => `${x} rắn`),
+    yNghia: `${chung} Điểm nằm ${viTri}, nên hệ gồm ${moTa.length === 1 ? 'chất rắn đó' : `${moTa.length} chất rắn đó; lượng từng chất tính bằng đòn bẩy trong hình`}. ${quyUoc}${ghiThem}` };
+}
+
+/** Giải thích một vùng: { tieuDe, trangThai, pha: [...], yNghia }. p (tùy chọn): điểm đang xét. */
+export function moTaVung(lop, v, p = null) {
   const t = nhietDo(lop);
   const [r1, r2] = v.pha.map((k) => tenPha(lop, k));
   if (v.loai === 'L') {
@@ -39,8 +65,7 @@ export function moTaVung(lop, v) {
     return { tieuDe: `Vùng kết tinh cả ${r1} và ${r2}`, trangThai: 'Đã kết tinh', pha: [`dung dịch ${e}`, ...v.pha.map((k) => ranCua(lop, k))],
       yNghia: `Ba pha cùng có mặt. Ở ${t} dung dịch luôn có thành phần của điểm ${e}; đi lại trong tam giác này chỉ làm đổi lượng của từng pha.` };
   }
-  return { tieuDe: 'Vùng chỉ có chất rắn', trangThai: 'Không còn dung dịch', pha: ['chất rắn'],
-    yNghia: 'Nước quá ít nên không còn dung dịch, nước còn lại nằm trong tinh thể ngậm nước. Bảng độ tan chỉ cho biết chất rắn nằm cân bằng với dung dịch, nên chưa kết luận được ở đây gồm những chất rắn nào.' };
+  return moTaRanKho(lop, p);
 }
 
 /** Trạng thái của hỗn hợp có thành phần p = { a, b } ở một nhiệt độ. */
@@ -60,7 +85,7 @@ export function trangThai(lop, p, saiSo) {
     return { vung: null, trangThai: 'Không có số liệu', tomTat: `Bảng ${nhietDo(lop)} chưa đủ số liệu cho chỗ này`, pha: [],
       yNghia: 'Phần này của giản đồ để trống vì bảng độ tan còn thiếu điểm.' };
   }
-  const m = moTaVung(lop, vung);
+  const m = moTaVung(lop, vung, p);
   return { vung, ...m, tomTat: m.trangThai };
 }
 
@@ -155,7 +180,7 @@ export function moTa(chon, lop, chat, n, saiSo) {
       yNghia: [con === 'W' ? 'Hỗn hợp khô, không có nước.' : `Hỗn hợp chỉ có ${chat[x].ten} và ${chat[y].ten}, không có ${chat[con].ten}.`] };
   }
   const tt = trangThai(lop, { a: tp.A, b: tp.B }, saiSo);
-  const v = tt.vung && !/^Bão hòa|^Vừa/.test(tt.tomTat) ? moTaVung(lop, tt.vung) : null;
+  const v = tt.vung && !/^Bão hòa|^Vừa/.test(tt.tomTat) ? moTaVung(lop, tt.vung, { a: tp.A, b: tp.B }) : null;
   return { tieuDe: v ? v.tieuDe : hoa(tt.tomTat), trangThai: tt.trangThai, pha: tt.pha, tp, yNghia: [tt.yNghia],
     mau: tt.vung?.loai === 'L' ? chat.W.mau : tt.vung?.pha.length === 1 ? lop.ran.get(tt.vung.pha[0]).mau : null };
 }

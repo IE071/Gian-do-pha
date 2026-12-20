@@ -7,6 +7,7 @@ import { sangPhanTram } from '../tinh/don-vi.js';
 import { doanBiLat, dungDangNhiet, KHOA_NUOC, phanB } from '../tinh/vung.js';
 import { docPhaRan } from './doc-pha-ran.js';
 import { cauTu, khoaMuoi, laHai, mauPha, soNhietDo, vietNhietDo } from './he.js';
+import { doanDongRan, tachDong } from './chuyen-doi.js';
 
 export const thu = (fn) => {
   try {
@@ -129,8 +130,13 @@ export function bangPhaRan(he, bang, bo, phaDong = []) {
 }
 
 /** tatCa: Map khóa → chất rắn của bảng pha rắn (kể cả pha chỉ tham chiếu); ran: các pha được dùng để vẽ và tính. */
-function kiemTraDong(d, so, { he, bang, bo, M, tatCa, ran, ten }) {
-  const kq = { so, loi: [], canhBao: [], trong: false, boQua: false, tp: null, pha: [] };
+function kiemTraDong(d, so, { he, bang, bo, M, tatCa, ran, ten, dongRan }) {
+  const kq = { so, loi: [], canhBao: [], trong: false, boQua: false, laRan: false, tp: null, pha: [] };
+  // Dòng thật ra là thành phần pha rắn: đã đưa vào bảng pha rắn khi tính, không phải điểm dung dịch.
+  if (dongRan.has(so - 1)) {
+    const tp = sangPhanTram(docSo(d.a).giaTri, docSo(d.b).giaTri, bang.donVi, M);
+    return { ...kq, boQua: true, laRan: true, tp };
+  }
   const a = docSo(d.a);
   const b = docSo(d.b);
   if (a.trong && b.trong && !String(d.pha ?? '').trim()) return { ...kq, trong: true };
@@ -217,7 +223,14 @@ export function kiemTraBang(he, bang, bo) {
     if (he.bang.some((x) => x.id !== bang.id && soNhietDo(x.nhietDo) === so)) loi.push(`Hệ này đã có một bảng khác ở ${vietNhietDo(bang.nhietDo)}`);
   }
   const heHong = loi.some((l) => /^Muối|trùng nhau|ion chung/.test(l));
-  const dsRan = heHong ? [] : bangPhaRan(he, bang, bo, bang.dong.flatMap((d) => docPhaRan(d.pha, he.phaRan).pha));
+  // Dòng gõ vào bảng điểm dung dịch mà số trùng công thức của chính pha rắn đó: một dung dịch bão hòa không thể có đúng thành phần này.
+  // Khi tính thì coi là dòng pha rắn (không sửa dữ liệu), màn nhập báo cho người dùng và cho chuyển hẳn.
+  const tuRan = heHong || laHai(he) ? [] : doanDongRan(he, bang, bo).filter((x) => x.chac);
+  const dongRan = new Set(tuRan.map((x) => x.i));
+  const xem = tuRan.length ? tachDong(he, { ...bang }, tuRan, bo) : bang;
+  const dsRan = heHong ? [] : bangPhaRan(he, xem, bo, xem.dong.flatMap((d) => docPhaRan(d.pha, he.phaRan).pha));
+  // Mục lấy từ dòng vừa nhận không nằm trong bang.ran đã lưu.
+  for (const m of dsRan) if (m.ghi && !(bang.ran || []).includes(m.ghi)) Object.assign(m, { ghi: null, so: 0, tuDong: true });
   const tatCa = new Map();
   const ran = new Map();
   const thamChieu = [];
@@ -230,7 +243,7 @@ export function kiemTraBang(he, bang, bo) {
     if (m.trangThai === 'ben' || bang.giaBen) ran.set(m.khoa, r);
     else thamChieu.push(r);
   }
-  const dong = heHong ? [] : bang.dong.map((d, i) => kiemTraDong(d, i + 1, { he, bang, bo, M, tatCa, ran, ten }));
+  const dong = heHong ? [] : bang.dong.map((d, i) => kiemTraDong(d, i + 1, { he, bang, bo, M, tatCa, ran, ten, dongRan }));
   for (const d of dong) {
     loi.push(...d.loi.map((l) => `Dòng ${d.so}: ${l}`));
     canhBao.push(...d.canhBao.map((l) => `Dòng ${d.so}: ${l}`));
@@ -251,8 +264,28 @@ export function kiemTraBang(he, bang, bo) {
   let dangNhiet = null;
   if (!loi.length) {
     dangNhiet = dungDangNhiet(co, ran);
+    themDinhHinhThuc(dangNhiet, ran, he, bo);
     canhBao.push(...canhBaoHinh(dangNhiet, ran, ten).map((c) => c[0].toUpperCase() + c.slice(1)));
   }
   if (!String(bang.nguon ?? '').trim()) nhac.push('Chưa ghi nguồn số liệu');
-  return { nhietDo: t.giaTri ?? null, dong, loi, canhBao, nhac, ran, thamChieu, dsRan, M, dangNhiet };
+  return { nhietDo: t.giaTri ?? null, dong, loi, canhBao, nhac, ran, thamChieu, dsRan, M, dangNhiet, tuRan };
+}
+
+/**
+ * Đỉnh muối khan không có trong bảng nhưng cần để chia vùng toàn rắn: đỉnh hình thức. ran.get trả được thông tin của nó,
+ * nhưng ran.has và duyệt ran không thấy, để nó không thành pha chọn được trong bài tập hay giản đồ.
+ */
+function themDinhHinhThuc(dn, ran, he, bo) {
+  if (!dn.ranKho) return;
+  const khoa = khoaMuoi(he);
+  const hinhThuc = new Map();
+  for (const v of dn.ranKho.tamGiac.flat()) {
+    if (v.khoa) continue;
+    v.khoa = khoa[v.ben === 'A' ? 0 : 1];
+    if (!ran.has(v.khoa)) {
+      hinhThuc.set(v.khoa, { ...moTaRan(v.khoa, v.ben === 'A' ? he.muoiA : he.muoiB, he, bo), hinhThuc: true });
+    }
+  }
+  const lay = ran.get.bind(ran);
+  ran.get = (k) => lay(k) ?? hinhThuc.get(k);
 }

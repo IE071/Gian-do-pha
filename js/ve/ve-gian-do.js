@@ -47,6 +47,8 @@ export function veGianDo({ tg, kn, khung, lop, chat, tranh = [] }, { luoi = true
   const duong = [
     ...(phu ? [...noi(phu, { 'stroke-dasharray': '4 4' }), ...bao(phu, DUT)] : []),
     ...(chinh ? [...noi(chinh, {}), ...bao(chinh, {})] : []),
+    // Đường chia vùng toàn rắn, nét đứt.
+    ...(chinh?.dn.ranKho?.chia || []).map(([p, q]) => s('path', { d: duongDi([doi(p), doi(q)]), fill: 'none', stroke: '#4b5a57', 'stroke-width': 1.2, 'stroke-dasharray': '6 4' })),
     s('path', { d: duongDi(dinh3, true), fill: 'none', stroke: MUC, 'stroke-width': 1.6, 'stroke-linejoin': 'round' }),
   ];
 
@@ -145,6 +147,7 @@ export function veGianDo({ tg, kn, khung, lop, chat, tranh = [] }, { luoi = true
   for (const lp of lop) {
     for (const n of lp.dn.nhanh) for (let i = 0; i + 1 < n.diem.length; i++) doan.push([doi(n.diem[i]), doi(n.diem[i + 1])]);
     for (const n of lp.dn.noi) doan.push([doi(n.tu), doi(n.den)]);
+    for (const [p, q] of lp.dn.ranKho?.chia || []) doan.push([doi(p), doi(q)]);
   }
   for (let i = 0; i < 3; i++) doan.push([dinh3[i], dinh3[(i + 1) % 3]]);
   const chu = datNhan(ds, { kn, nhanCu, khung, hopCam: l.hop, cham, doan });

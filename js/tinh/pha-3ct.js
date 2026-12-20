@@ -1,7 +1,7 @@
 // Các pha có mặt tại một điểm của giản đồ 3 cấu tử, thành phần dung dịch tính chính xác bằng phân số.
 // Trả về cùng dạng với phaTai của hệ 2 cấu tử (vung-2ct.js) để dùng chung phần đòn bẩy.
 import { PhanSo } from './phan-so.js';
-import { xacDinh } from './vung.js';
+import { chatRanTai, xacDinh } from './vung.js';
 
 const tich = (u, v) => u.A.nhan(v.B).tru(u.B.nhan(v.A));
 const tu = (p, q) => ({ A: q.A.tru(p.A), B: q.B.tru(p.B) });
@@ -49,7 +49,10 @@ export function phaTai3(dn, ran, M, saiSo = 0.005) {
   if (nhanh) return kq('bao-hoa', [L({ tp: M })], { ke: [nhanh.pha] });
   if (!vung) return [];
   if (vung.loai === 'L') return kq('L', [L({ tp: M })]);
-  if (vung.loai === 'R') return kq('ran', []);
+  if (vung.loai === 'R') {
+    const ds = chatRanTai(dn, p) || [];
+    return kq(ds.length === 1 ? 'R' : 'ran', ds.map((v) => R(v.khoa)));
+  }
   if (vung.loai === 'L2') return kq('L2', [L({ tp: vung.e.tp, p: vung.e, q: vung.e }), ...vung.pha.map(R)], { e: vung.e });
   const [khoa] = vung.pha;
   const n = dn.nhanh.find((x) => x.pha === khoa && x.diem[0] === vung.daGiac[0][1]);

@@ -238,7 +238,7 @@ export function viTri3(c, M, ky = 'M₀') {
   } else if (th.loai === 'R') {
     giai.push(`${ky} trùng với điểm của ${c.goi(th.pha[0].khoa)}: hệ chỉ có chất rắn này.`);
   } else {
-    giai.push(`${ky} nằm trong vùng chỉ có chất rắn: nước quá ít nên không còn dung dịch.`, moTaVung(c.lop, th.vung).yNghia);
+    giai.push(`${ky} nằm trong vùng chỉ có chất rắn: nước quá ít nên không còn dung dịch.`, moTaVung(c.lop, th.vung, { a: M.A.so(), b: M.B.so() }).yNghia);
   }
   return { giai, dong: [], phu };
 }

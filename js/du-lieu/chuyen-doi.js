@@ -115,8 +115,10 @@ export function tachDong(he, bang, chon, bo) {
   });
   const bo2 = new Set(chon.map((x) => x.i));
   const khoa = (r) => docPhaRan(r.pha, he.phaRan).pha[0]?.khoa;
-  const daCo = new Set(moi.map(khoa));
+  // Pha đã có ở bảng pha rắn (người dùng ghi) thì giữ dòng đó; hai dòng cùng pha thì lấy dòng đầu.
+  const daCo = new Set((bang.ran || []).map(khoa));
+  const them = moi.filter((r) => !daCo.has(khoa(r)) && daCo.add(khoa(r)));
   bang.dong = bang.dong.filter((_, i) => !bo2.has(i));
-  bang.ran = [...(bang.ran || []).filter((r) => !daCo.has(khoa(r))), ...moi];
+  bang.ran = [...(bang.ran || []), ...them];
   return bang;
 }

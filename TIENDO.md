@@ -225,7 +225,13 @@ Quy tắc đợt: kế hoạch ngắn trong plan mode trước khi sửa. Mọi 
 - File sao lưu phiên bản 3 (giữ `ran`, `giaBen`); file bản 1, 2 đi qua bước chuyển trên.
 - Test `test/cau-truc.test.js`, số liệu người dùng `THAT3_K2SO4_MGSO4` (25 °C sách, 50 °C) và `CU3_K2SO4_MGSO4_50` (bảng 50 °C cấu trúc cũ). Bảng 50 °C đúng: 0 cảnh báo, 3 nhánh, 2 tam giác, senit chỉ tham chiếu. 25 °C: như vậy ở cả hai bộ. % từ công thức, bộ IUPAC: leonit 47,52/32,83, senit 43,27/29,89, epsomit 48,83, MgSO₄·6H₂O 52,69 (số ghi tay ở bảng 50 °C lệch ≤ 0,05). Bộ lớp học: 47,54/32,79, 43,28/29,85, 48,78, 52,63. Bảng cũ chuyển đúng 3 dòng, không mất dữ liệu. Tổng 311 đạt.
 
-### Phần 2 (chưa làm): hiển thị pha và chất, đường phụ, đổi tên điểm, bỏ tam giác cân
+### Bản 3.1 đã làm (20/12/2026, theo phản hồi Phần 1, chờ người dùng thử)
+- Người dùng gõ cả 7 dòng của bảng 50 °C (4 điểm dung dịch + 3 thành phần pha rắn) vào bảng điểm dung dịch thì giản đồ hỏng. Nay dòng có một pha, số trùng công thức trong 0,5 % được coi là dòng pha rắn khi tính (không sửa dữ liệu), màn nhập báo rõ và có nút "Chuyển sang bảng pha rắn". Pha đã ghi ở bảng pha rắn thì giữ số ở đó.
+- Người dùng thấy bảng pha rắn rối và không cần: đã gập lại (bấm mới mở, tự mở khi có lỗi hay cảnh báo).
+- Kéo phần chia vùng toàn rắn của Phần 2 lên làm trước: đường đứt chia tam giác (muối kép nối đỉnh muối B, và đỉnh A nếu phía A có hydrat), đỉnh muối khan hình thức (có ghi chú), tên vùng "Vùng toàn rắn (…)", lượng từng chất rắn tại M bằng đòn bẩy, bài tập cũng dùng. Hai phía đều có hydrat mà không có muối kép thì không chia, nói rõ. Chưa có công tắc bật/tắt đường đứt.
+- 50 °C, M (64,46; 29,54), 100 kg: K₂SO₄ 49,96 + leonit 30,53 + MgSO₄ 19,51 kg (bảng ghi leonit 47,5; 32,85). Tổng 315 test đạt.
+
+### Phần 2 (chưa làm, phần chia vùng rắn đã làm ở bản 3.1): hiển thị pha và chất, đường phụ, đổi tên điểm, bỏ tam giác cân
 - Rê chuột hoặc chạm điểm hệ thì hiện ba khối: theo pha (khối lượng, % cả hệ); theo chất (K₂SO₄, MgSO₄, H₂O); bảng chéo pha × chất (tổng hàng khớp khối 1, tổng cột khớp khối 2, lệch quá dung sai thì báo; đổi g/kg/tấn). Vùng toàn rắn hiện tên các pha rắn và thành phần theo chất. Tên vùng: "vùng 1 pha (chưa bão hòa)", "vùng rắn + lỏng (K₂SO₄)", "vùng 3 pha (K₂SO₄ + senit + dung dịch P)", "vùng toàn rắn (K₂SO₄ + senit)".
 - App tự chia vùng toàn rắn thành tam giác theo bảng pha rắn từng nhiệt độ, nét đứt, có công tắc; pha tham chiếu không dùng để chia. 25 °C: K₂SO₄–senit–MgSO₄ và senit–epsomit–MgSO₄. Đỉnh MgSO₄ khan chỉ là đầu mút hình thức, ghi chú khi rê; nung epsomit đi dọc cạnh epsomit–MgSO₄. Hệ trong vùng toàn rắn: tìm tam giác chứa, tính từng pha bằng tọa độ trọng tâm, ghi rõ pha hình thức.
 - "Đường phụ" người dùng thêm/xóa/đổi tên, nối hai điểm bất kỳ, nét đứt, chọn màu, lưu cùng giản đồ.

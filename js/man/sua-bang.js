@@ -6,6 +6,7 @@ import { DON_VI } from '../tinh/don-vi.js';
 import { hienCongThuc } from '../tinh/cong-thuc.js';
 import { docSo, vietNguyen, vietSo } from '../tinh/lam-tron.js';
 import { kiemTraBang } from '../du-lieu/kiem-tra-bang.js';
+import { tachDong } from '../du-lieu/chuyen-doi.js';
 import { kiemTraBang2 } from '../du-lieu/kiem-tra-2ct.js';
 import { docPhaRan } from '../du-lieu/doc-pha-ran.js';
 import { capNhatPhaRan, khoaMuoi, laHai } from '../du-lieu/he.js';
@@ -127,7 +128,7 @@ export function bangNhap({ app, he, bang, khiDoi, khiDan, khiDoiNhiet }) {
       const doiRa = tp && bang.donVi !== 'pt'
         ? `= ${vietSo(tp.A, n)} % ${hienCongThuc(he.muoiA)}; ${hai ? '' : `${vietSo(tp.B, n)} % ${hienCongThuc(he.muoiB)}; `}${vietSo(tp.W, n)} % H₂O` : '';
       // Dòng bị bỏ qua (cân bằng với pha chỉ tham chiếu) thì ghi lý do ngay dưới dòng.
-      const boQua = r?.boQua ? r.canhBao.join('. ') : '';
+      const boQua = r?.laRan ? 'Đây là thành phần pha rắn, không phải dung dịch' : r?.boQua ? r.canhBao.join('. ') : '';
       dong.ghi.hidden = !loi.length && !doiRa && !boQua;
       dong.ghi.classList.toggle('loi', loi.length > 0);
       dong.ghi.firstChild.textContent = loi.join('. ') || [boQua, doiRa].filter(Boolean).join('. ');
@@ -147,7 +148,14 @@ export function bangNhap({ app, he, bang, khiDoi, khiDan, khiDoiNhiet }) {
       coDong && soLoi > 0 && h('div', { class: 'bao loi' }, h('p', {}, `Còn ${soLoi} lỗi, sửa xong mới vẽ được giản đồ.`),
         chung.length > 0 && h('ul', {}, chung.map((l) => h('li', {}, l)))),
       coDong && !soLoi && h('div', { class: 'bao tot' },
-        `Số liệu hợp lệ: ${kq.dong.filter((d) => !d.trong).length} dòng${diem}.`),
+        `Số liệu hợp lệ: ${kq.dong.filter((d) => !d.trong && !d.laRan).length} dòng${diem}.`),
+      kq.tuRan?.length > 0 && h('div', { class: 'bao canh-bao' },
+        h('p', {}, `Dòng ${kq.tuRan.map((x) => x.i + 1).join(', ')} là thành phần pha rắn (số trùng công thức), không phải dung dịch bão hòa. App đã dùng ${kq.tuRan.length > 1 ? 'chúng' : 'dòng đó'} làm pha rắn khi vẽ, không nối vào đường bão hòa.`),
+        h('button', { type: 'button', class: 'nut nho', onclick: () => {
+          tachDong(he, bang, kq.tuRan, app.bo());
+          veLai();
+          khiDoi();
+        } }, 'Chuyển sang bảng pha rắn')),
       coDong && kq.canhBao.length > 0 && h('div', { class: 'bao canh-bao' }, h('p', {}, 'Nên xem lại:'),
         h('ul', {}, kq.canhBao.map((l) => h('li', {}, l)))),
       coDong && kq.nhac?.length > 0 && h('p', { class: 'phu' }, `Nhắc: ${kq.nhac.map((l) => l.charAt(0).toLowerCase() + l.slice(1)).join('; ')}.`));

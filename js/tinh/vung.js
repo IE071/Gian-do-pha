@@ -91,8 +91,60 @@ export function dungDangNhiet(dong, ran) {
     if (!cungCanh) noi.push({ loai: 'ran-ran', e, pha: e.pha, tu: r1, den: r2 });
   }
 
-  return { diem: [...diemBang.filter((d) => !diemMuoi.includes(d)), ...diemMuoi], haiPha, nhanh, vung, noi,
+  const ranKho = vung.some((v) => v.loai === 'R') ? chiaRanKho(muoi.nhanh.map((n) => n.pha), ran) : null;
+
+  return { diem: [...diemBang.filter((d) => !diemMuoi.includes(d)), ...diemMuoi], haiPha, nhanh, vung, noi, ranKho,
     dut: [...bang.dut, ...muoi.dut], chamA, chamB, kin };
+}
+
+/**
+ * Chia vùng toàn rắn thành các tam giác ba chất rắn, theo quy ước giáo trình: nối muối kép tới đỉnh muối B (và tới đỉnh A
+ * nếu phía A có hydrat). Bảng độ tan không cho biết cân bằng rắn–rắn nên đây là quy ước, không phải số đo.
+ * pha: khóa các nhánh muối theo thứ tự từ phía A sang phía B. Đỉnh muối khan không có trong bảng thì khoa = null, kiemTraBang điền sau.
+ * Trả về { tamGiac: [[đỉnh, đỉnh, đỉnh]], chia: [[đỉnh, đỉnh]] } (chia là các đường nét đứt), tamGiac rỗng nếu không chia được.
+ */
+function chiaRanKho(pha, ran) {
+  const chuoi = pha.filter((k, i) => k !== pha[i - 1]).map((khoa) => ({ khoa, a: ran.get(khoa).a, b: ran.get(khoa).b }));
+  const gan = (x, y) => Math.abs(x - y) < 1e-9;
+  const dinhA = chuoi.find((v) => gan(v.a, 100)) || { khoa: null, ben: 'A', a: 100, b: 0 };
+  const dinhB = chuoi.find((v) => gan(v.b, 100)) || { khoa: null, ben: 'B', a: 0, b: 100 };
+  const giua = chuoi.filter((v) => v !== dinhA && v !== dinhB);
+  const phiaA = giua.find((v) => v.b === 0);
+  const phiaB = giua.find((v) => v.a === 0);
+  const kep = giua.filter((v) => v.a > 0 && v.b > 0);
+  let tamGiac = [];
+  if (kep.length) {
+    const day = [dinhA, ...kep, ...(phiaB ? [phiaB] : [])];
+    for (let i = 0; i + 1 < day.length; i++) tamGiac.push([day[i], day[i + 1], dinhB]);
+    if (phiaA) tamGiac.push([dinhA, phiaA, kep[0]]);
+  } else if (!(phiaA && phiaB) && (phiaA || phiaB)) {
+    tamGiac = [[dinhA, phiaA || phiaB, dinhB]];
+  }
+  // Tam giác phải phủ đúng vùng toàn rắn, không thì không chia.
+  tamGiac = tamGiac.filter((t) => dienTich(t.map(xy)) > 0.01);
+  const vungR = [dinhA, ...chuoi.filter((v) => v !== dinhA && v !== dinhB), dinhB];
+  const tong = tamGiac.reduce((s, t) => s + dienTich(t.map(xy)), 0);
+  if (Math.abs(tong - dienTich(vungR.map(xy))) > 0.5) tamGiac = [];
+  const canh = new Map();
+  for (const t of tamGiac) {
+    for (const [p, q] of [[t[0], t[1]], [t[1], t[2]], [t[2], t[0]]]) {
+      const k = [`${p.a},${p.b}`, `${q.a},${q.b}`].sort().join(' ');
+      canh.set(k, canh.has(k) ? { ...canh.get(k), hai: true } : { p, q });
+    }
+  }
+  return { tamGiac, chia: [...canh.values()].filter((c) => c.hai).map((c) => [c.p, c.q]) };
+}
+
+/** Tam giác chất rắn chứa điểm p = { a, b } của vùng toàn rắn: các đỉnh có mặt (bỏ đỉnh mà p nằm trên cạnh đối diện), null nếu không có. */
+export function chatRanTai(dn, p) {
+  const q = xy(p);
+  for (const t of dn.ranKho?.tamGiac || []) {
+    const [x, y, z] = t.map(xy);
+    const S = cheo(x, y, z);
+    const w = [cheo(q, y, z) / S, cheo(x, q, z) / S, cheo(x, y, q) / S];
+    if (w.every((v) => v >= -1e-6)) return t.filter((_, i) => w[i] > 1e-6);
+  }
+  return null;
 }
 
 /**

@@ -16,7 +16,7 @@ const CHON_TRANG_THAI = Object.entries(TRANG_THAI);
  * Đang gõ trong bảng thì chỉ cập nhật số tính ra và lời báo, không dựng lại ô nhập.
  */
 export function bangRan({ app, he, bang, doi }) {
-  const tieuDe = h('h3', { style: 'margin:0' });
+  const tieuDe = h('h3', { style: 'margin:0;display:inline' });
   const than = h('tbody');
   const dauBang = h('thead');
   const oGiaBen = h('label', { class: 'chon' }, h('input', {
@@ -27,8 +27,9 @@ export function bangRan({ app, he, bang, doi }) {
       doi();
     },
   }), `Cho phép dùng pha giả bền (pha “${TRANG_THAI.thamChieu}”) ở nhiệt độ này`);
-  const el = h('div', { class: 'ds', onfocusout: () => setTimeout(() => !el.contains(document.activeElement) && kq && ve(kq)) },
-    tieuDe,
+  // Gập lại: bình thường app tự tính từ công thức, không cần đụng tới. Có lỗi hay cảnh báo ở bảng này thì tự mở.
+  const el = h('details', { class: 'ds', onfocusout: () => setTimeout(() => !el.contains(document.activeElement) && kq && ve(kq)) },
+    h('summary', {}, tieuDe),
     h('p', { class: 'phu' }, 'Thành phần các pha rắn, không phải dung dịch. Pha ghi ở cột pha rắn của bảng điểm dung dịch tự có ở đây. Để trống % thì app tính từ công thức theo bộ nguyên tử khối đang chọn; ghi số thì dùng số đó.'),
     h('div', { class: 'cuon-ngang' }, h('table', { class: 'bang-nhap bang-ran' }, dauBang, than)),
     oGiaBen,
@@ -123,7 +124,8 @@ export function bangRan({ app, he, bang, doi }) {
   function ve(k) {
     kq = k;
     const t = soNhietDo(bang.nhietDo);
-    tieuDe.textContent = t === null ? 'Bảng pha rắn' : `Bảng pha rắn ở ${vietNhietDo(bang.nhietDo)}`;
+    tieuDe.textContent = `${t === null ? 'Bảng pha rắn' : `Bảng pha rắn ở ${vietNhietDo(bang.nhietDo)}`} (app tự tính, thường không cần sửa)`;
+    if (k.dsRan.some((m) => m.loi.length || m.canhBao.length)) el.open = true;
     dsDong = [];
     thay(than);
     veDau();

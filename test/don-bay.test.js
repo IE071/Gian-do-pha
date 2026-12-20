@@ -182,7 +182,7 @@ nhom('pha tại một điểm 3 cấu tử', () => {
     bang([loai(10, 10), loai('27.5', 5), loai(20, 20), loai(60, 4), loai(40, 40), loai(100, 0)],
       [[['L', 1]], [['bao-hoa', 1]], [['bao-hoa', 1]], [['L1', 2]], [['L2', 3]], [['R', 1]]]);
     const kep = dungLop(GIA_MUOI_KEP, chuanGianDo({}), BO).lop[0];
-    bang(phaTai3(kep.dn, kep.ran, tp(40, 55)).map((x) => [x.loai, x.pha.length]), [['ran', 0]]);
+    bang(phaTai3(kep.dn, kep.ran, tp(40, 55)).map((x) => [x.loai, x.pha.length]), [['ran', 3]]);
     bang(phaTai3(kep.dn, kep.ran, kep.ran.get(K('KCl·MgCl2·6H2O')).tp)[0].loai, 'R');
   });
   test('điểm nằm trên cạnh A–nước', () => {

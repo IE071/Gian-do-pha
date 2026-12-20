@@ -13,6 +13,9 @@ import { docGoi, dongGoi } from '../js/du-lieu/sao-luu.js';
 import { layBo } from '../js/tinh/nguyen-tu-khoi.js';
 import { khoaChat } from '../js/tinh/cong-thuc.js';
 import { vietSo } from '../js/tinh/lam-tron.js';
+import { PhanSo } from '../js/tinh/phan-so.js';
+import { phaTai3 } from '../js/tinh/pha-3ct.js';
+import { trangThai } from '../js/tinh/mo-ta.js';
 import { KHOA_NUOC } from '../js/tinh/vung.js';
 
 const LOP = layBo({ bo: 'lop' });
@@ -127,14 +130,60 @@ nhom('Phần 1: bảng 25 °C của sách (người dùng đưa)', () => {
   });
 });
 
+nhom('vùng toàn rắn: chia tam giác và gọi tên chất rắn', () => {
+  const chia = (dn) => dn.ranKho.chia.map(([p, q]) => [diem(p), diem(q)]);
+  const dinh = (dn) => dn.ranKho.tamGiac.map((t) => t.map((v) => v.khoa));
+  const MG = khoaChat('MgSO4');
+
+  test('50 °C: đường đứt leonit–MgSO4 chia thành K2SO4–leonit–MgSO4 và leonit–MgSO4·6H2O–MgSO4 (% ghi tay)', () => {
+    const r = kiem(moi(), 1, LOP);
+    bang(chia(r.dangNhiet), [[[47.5, 32.85], [0, 100]]]);
+    bang(dinh(r.dangNhiet), [[KS, LEO, MG], [LEO, HEX, MG]]);
+    bang([r.ran.has(MG), r.ran.get(MG).hinhThuc], [false, true]);
+  });
+  test('25 °C sách: đường đứt senit–MgSO4, tam giác K2SO4–senit–MgSO4 và senit–epsomit–MgSO4 (bộ IUPAC)', () => {
+    const r = kiem(moi(), 0, IUPAC);
+    bang(dinh(r.dangNhiet), [[KS, SEN, MG], [SEN, EPS, MG]]);
+    gan(r.dangNhiet.ranKho.chia[0][0].a, 43.27, 0.005);
+  });
+  test('điểm M (64,46 ; 29,54) ở 50 °C, 100 kg: K2SO4 49,96 + leonit 30,50 + MgSO4 19,54 kg, cân bằng khớp (bộ lớp học, dung sai 0,01 kg)', () => {
+    const he = moi();
+    for (const x of he.bang[1].ran) [x.a, x.b] = ['', ''];
+    const r = kiem(he, 1, LOP);
+    const M = { A: PhanSo.tao('64.46'), B: PhanSo.tao('29.54'), W: PhanSo.tao('6') };
+    const [th] = phaTai3(r.dangNhiet, r.ran, M);
+    bang([th.loai, th.pha.map((p) => p.khoa)], ['ran', [KS, LEO, MG]]);
+    // Leonit giữ hết nước: 6 / 19,67 % = 30,50 kg; phần muối còn lại là hai muối khan.
+    const leonit = 100 * 6 / r.ran.get(LEO).tp.W.so();
+    gan(leonit, 30.5, 0.01);
+    gan(64.46 - leonit * r.ran.get(LEO).tp.A.so() / 100, 49.96, 0.01);
+    gan(29.54 - leonit * r.ran.get(LEO).tp.B.so() / 100, 19.54, 0.01);
+    const t = trangThai({ ...r, dn: r.dangNhiet, nhietDo: '50' }, { a: 64.46, b: 29.54 }, 0.005);
+    dung(t.tieuDe === 'Vùng toàn rắn (K₂SO₄ + K₂SO₄·MgSO₄·4H₂O + MgSO₄)' && /hình thức/.test(t.yNghia), `${t.tieuDe} | ${t.yNghia}`);
+  });
+});
+
 nhom('Phần 1: chuyển dữ liệu cũ', () => {
-  test('bảng 50 °C cấu trúc cũ: đọc như cũ thì ra cảnh báo giả, nhánh leonit gấp ngược và nối tới điểm thành phần leonit (bộ lớp học)', () => {
+  test('gõ thành phần pha rắn chung bảng điểm dung dịch (cả bảng mới lẫn bảng cũ): app nhận 3 dòng đó là pha rắn, vẽ đúng, không sửa dữ liệu (bộ lớp học)', () => {
+    for (const taoBangMoi of [false, true]) {
+      const cu = structuredClone(CU3_K2SO4_MGSO4_50);
+      if (taoBangMoi) cu.bang[0].ran = [];
+      const truoc = structuredClone(cu);
+      const r = kiem(cu, 0, LOP);
+      bang([r.loi, r.canhBao], [[], []]);
+      bang(r.tuRan.map((x) => x.i), [4, 5, 6]);
+      bang(r.dong.map((d) => d.laRan), [false, false, false, false, true, true, true]);
+      bang(nhanh(r.dangNhiet), [[KS, [14.2, 0], [13, 17.1]], [LEO, [13, 17.1], [4.4, 32.1]], [HEX, [4.4, 32.1], [0, 33.2]]]);
+      bang(r.thamChieu.map((x) => [x.khoa, x.a, x.b]), [[SEN, 43.25, 29.9]]);
+      bang(cu, truoc);
+    }
+  });
+  test('pha đã ghi ở bảng pha rắn thì dòng trùng ở bảng dung dịch chỉ bị bỏ, giữ số người dùng ghi ở bảng pha rắn (bộ lớp học)', () => {
     const cu = structuredClone(CU3_K2SO4_MGSO4_50);
-    dung(laBangCu(cu, cu.bang[0]));
-    const r = kiem(cu, 0, LOP);
-    bang(r.loi, []);
-    for (const mau of [/Thiếu điểm hai pha rắn/, /cùng là độ tan của một muối/, /gấp ngược/]) dung(r.canhBao.some((c) => mau.test(c)), `${mau}: ${r.canhBao.join(' | ')}`);
-    bang(diem(r.dangNhiet.nhanh.find((n) => n.pha === LEO).diem[0]), [47.5, 32.85]);
+    cu.bang[0].ran = [{ pha: 'senit', a: '43.3', b: '29.8', trangThai: 'ben' }];
+    tachDong(cu, cu.bang[0], chuyenHe(structuredClone(CU3_K2SO4_MGSO4_50), LOP).hoi[0].dong, LOP);
+    bang(cu.bang[0].dong.length, 4);
+    bang(cu.bang[0].ran.map((x) => [x.pha, x.a]), [['senit', '43.3'], ['leonit', '47.5'], ['MgSO4.6H2O', '0']]);
   });
   test('nhận đúng 3 dòng pha rắn, đề nghị bền / chỉ tham chiếu / bền; chuyển xong giống bảng đúng (bộ lớp học, khớp công thức trong 0,5 %)', () => {
     const cu = structuredClone(CU3_K2SO4_MGSO4_50);

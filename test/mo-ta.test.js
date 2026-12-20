@@ -19,10 +19,11 @@ nhom('trạng thái', () => {
     bang([o(60, 5).trangThai, o(60, 5).pha], ['Đã kết tinh', ['dung dịch bão hòa NaCl', 'NaCl rắn']]);
     bang(o(40, 40).pha, ['dung dịch E', 'NaCl rắn', 'KCl rắn']);
   });
-  test('vùng chỉ có chất rắn thì không kết luận gồm chất nào', () => {
+  test('vùng toàn rắn: nêu ba chất rắn của tam giác chứa điểm, ghi rõ muối khan là đầu mút hình thức', () => {
     const t = trangThai(kep.lop[0], { a: 40, b: 55 });
     bang(t.trangThai, 'Không còn dung dịch');
-    dung(/chưa kết luận được/.test(t.yNghia));
+    bang(t.pha, ['KCl rắn', 'KCl·MgCl₂·6H₂O rắn', 'MgCl₂ rắn']);
+    dung(/đầu mút hình thức/.test(t.yNghia), t.yNghia);
   });
   test('chỗ bảng thiếu số liệu thì nói không có số liệu', () => {
     const he = structuredClone(GIA_DON_GIAN);
