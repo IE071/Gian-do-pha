@@ -250,8 +250,18 @@ export function manGianDo(heId, bangId) {
         doiTenTai(q);
         return;
       }
-      const d = hinh.tim(q, kn, camUng);
+      // Bấm trúng M (dấu hoặc nhãn) thì chỉ chọn M, không dời nó đi.
+      const m = g.M && nhanDat.get('M');
+      const trungM = m && ((q.x >= m.hop.x0 - 5 && q.x <= m.hop.x1 + 5 && q.y >= m.hop.y0 - 5 && q.y <= m.hop.y1 + 5)
+        || Math.hypot(q.x - m.neo.x, q.y - m.neo.y) <= (camUng ? 18 : 10));
+      const d = trungM ? hinh.chonM() : hinh.tim(q, kn, camUng);
       chon = d;
+      if (trungM) {
+        ve();
+        veThongTin();
+        veTenDiem();
+        return;
+      }
       if (d?.loai === 'vung') {
         hinh.datM(d);
         chon = hinh.chonM();
@@ -332,6 +342,7 @@ export function manGianDo(heId, bangId) {
       khiDoiTab: (k) => { tab = k; veLoiGiai(); ve(); },
       khiDoiLamTron: async (doi) => { await app.luuCaiDat(doi); tinhGiai(); tinhBai(); veTatCa(); },
       khiDoiTheo: (k) => { g.theo = k; tinhGiai(); veLoiGiai(); ve(); luuPhien(); },
+      khiDoiTenM: () => doiTenDiem('M', 'điểm M'),
     }));
     doiTenTrong(cot.lg, thayTen());
   }
@@ -352,11 +363,15 @@ export function manGianDo(heId, bangId) {
       doiM();
     } }, h('h2', { style: 'margin:0' }, 'Đặt điểm M theo số'),
     h('div', { class: 'toa-do' }, o.map((x) => oNhap(x.nhan, x.el)), h('button', { class: 'nut' }, 'Đặt')), loi,
-    g.M && h('button', { type: 'button', class: 'nut nho', style: 'justify-self:start', onclick: () => {
-      g.M = null;
-      if (chon?.loai === 'vung') chon = null;
-      doiM();
-    } }, 'Bỏ điểm M')));
+    g.M && h('div', { class: 'hang-nut' },
+      h('button', { type: 'button', class: 'nut nho', onclick: () => doiTenDiem('M', 'điểm M') }, 'Đổi tên điểm M'),
+      g.tenDiem.M && h('button', { type: 'button', class: 'nut nho', onclick: () => { const { M: _, ...con } = g.tenDiem; g.tenDiem = con; tenDaDoi(); } }, 'Về tên mặc định'),
+      h('button', { type: 'button', class: 'nut nho', onclick: () => {
+        g.M = null;
+        if (chon?.loai === 'vung') chon = null;
+        doiM();
+      } }, 'Bỏ điểm M'))));
+    doiTenTrong(cot.td, thayTen());
   }
 
   function veBaiTap() {

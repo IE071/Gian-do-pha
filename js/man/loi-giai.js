@@ -94,7 +94,7 @@ export const dsBuoc = (buoc) => h('ol', { class: 'cac-buoc' }, buoc.map((b) => h
  * giai: [{ khoa, ten, kq, khongRo }] kèm giai.dv, giai.coTong; tab: khóa trường hợp đang xem.
  * mo: các mục đang mở, giữ lại khi vẽ lại. chat: [{ k, ten }]. giangToaDo(kq) → phần giảng về tọa độ.
  */
-export function khoiLoiGiai({ giai, tab, n, cach, theo, hai, chat, mo, giangToaDo, khiDoiTab, khiDoiLamTron, khiDoiTheo }) {
+export function khoiLoiGiai({ giai, tab, n, cach, theo, hai, chat, mo, giangToaDo, khiDoiTab, khiDoiLamTron, khiDoiTheo, khiDoiTenM }) {
   const th = giai.find((x) => x.khoa === tab) || giai[0];
   const { kq } = th;
   const { dv } = giai;
@@ -106,6 +106,7 @@ export function khoiLoiGiai({ giai, tab, n, cach, theo, hai, chat, mo, giangToaD
     h('summary', {}, tieuDe), h('div', { class: 'ds' }, noiDung));
   return [
     h('h2', { style: 'margin:0' }, 'Pha và chất tại M'),
+    khiDoiTenM && h('button', { type: 'button', class: 'nut nho', style: 'justify-self:start', onclick: khiDoiTenM }, 'Đổi tên điểm M'),
     coSo && h('h3', { style: 'margin:0' }, '1. Theo pha'),
     bangKetQua(giai, n),
     coSo && !giai.coTong && h('p', { class: 'phu' }, 'Chưa nhập tổng lượng nên app tính cho 100 g, số ra cũng chính là % khối lượng của từng pha.'),
