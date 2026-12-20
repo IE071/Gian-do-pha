@@ -3,6 +3,10 @@ import { docSo, vietSo } from '../tinh/lam-tron.js';
 import { khoaChat } from '../tinh/cong-thuc.js';
 import { PhanSo } from '../tinh/phan-so.js';
 import { docPhaRan } from './doc-pha-ran.js';
+import { hienCongThuc } from '../tinh/cong-thuc.js';
+import { sangPhanTram } from '../tinh/don-vi.js';
+import { KHOA_NUOC } from '../tinh/vung.js';
+import { phanTichHe, thanhPhanRan, thu } from './kiem-tra-bang.js';
 
 export const COT = {
   bo: 'Bỏ qua', nhietDo: 'Nhiệt độ', a: 'Muối A', b: 'Muối B', nuoc: 'H₂O', pha: 'Pha rắn',
@@ -193,13 +197,58 @@ export function sangDong(bangTho, vai, { phaTheoDongTren = false, phaChung = '',
   return { dong, canhBao };
 }
 
-/** Gom các dòng theo nhiệt độ, giữ thứ tự xuất hiện: [{ nhietDo, dong }]. */
-export function gomTheoNhietDo(dong) {
+/** Gom các dòng theo nhiệt độ, giữ thứ tự xuất hiện: [{ nhietDo, dong, ran }]. ran: các dòng thành phần pha rắn (hệ 3 cấu tử). */
+export function gomTheoNhietDo(dong, ran = []) {
   const nhom = new Map();
-  for (const { nhietDo, ...d } of dong) {
+  const lay = (nhietDo) => {
     const khoa = nhietDo === '' ? '' : String(Number(nhietDo));
-    if (!nhom.has(khoa)) nhom.set(khoa, { nhietDo, dong: [] });
-    nhom.get(khoa).dong.push(d);
-  }
+    if (!nhom.has(khoa)) nhom.set(khoa, { nhietDo, dong: [], ran: [] });
+    return nhom.get(khoa);
+  };
+  for (const { nhietDo, ...d } of dong) lay(nhietDo).dong.push(d);
+  for (const { nhietDo, ...r } of ran) lay(nhietDo).ran.push(r);
   return [...nhom.values()];
+}
+
+/** Lệch tối đa (theo %, từng muối) giữa số trong bảng dán và thành phần tính từ công thức để coi dòng đó là thành phần pha rắn. */
+export const KHOP_DAN = 1;
+const BO_CHU = /^\s*thành phần\s*(?:pha rắn\s*)?(?:của\s*)?[:–-]?\s*/i;
+
+/**
+ * Hệ 3 cấu tử: dòng nào của bảng dán là thành phần pha rắn chứ không phải điểm dung dịch.
+ * Nhận khi dòng có chữ "thành phần", hoặc có một hydrat hay muối kép (ở cột pha rắn hoặc đứng riêng ở cột khác) mà số khớp
+ * thành phần tính từ công thức trong vòng KHOP_DAN. Trả về Map chỉ số dòng → { pha, lyDo }, pha là '' nếu chưa rõ pha nào.
+ * Chỉ là đoán: người dùng xem lại trong hộp dán bảng trước khi nhập.
+ */
+export function timDongRan({ hang }, vai, { he, bo, donVi = 'pt' }) {
+  const kq = new Map();
+  const c = Object.fromEntries(vai.map((v, i) => [v, i]));
+  if (c.a === undefined || c.b === undefined) return kq;
+  const { M } = phanTichHe(he, bo);
+  const ten = { A: hienCongThuc(he.muoiA), B: hienCongThuc(he.muoiB) };
+  hang.forEach((d, i) => {
+    const [a, b] = [docSo(d[c.a]).giaTri, docSo(d[c.b]).giaTri];
+    const tp = a !== undefined && b !== undefined ? thu(() => sangPhanTram(a, b, donVi, M)).kq : null;
+    const coThanhPhan = d.some((o) => /thanh phan|composition/.test(khongDau(o)));
+    // Ô có thể ghi tên pha: cột pha rắn và các ô chữ ở cột không dùng.
+    const oChu = d.map((o, j) => ({ o, j })).filter(({ o, j }) => (j === c.pha || vai[j] === 'bo' || vai[j] === null) && o && !laSo(o) && !laTrong(o));
+    const ung = [];
+    for (const { o } of oChu) {
+      const chu = o.replace(BO_CHU, '').trim();
+      const { pha } = docPhaRan(chu, he.phaRan);
+      if (pha.length !== 1 || pha[0].khoa === KHOA_NUOC) continue;
+      const ct = thu(() => thanhPhanRan(pha[0].congThuc, he, bo)).kq;
+      if (!ct) continue;
+      const lech = tp ? Math.max(Math.abs(tp.A.so() - ct.A.so()), Math.abs(tp.B.so() - ct.B.so())) : Infinity;
+      ung.push({ chu, congThuc: pha[0].congThuc, ct, khop: lech <= KHOP_DAN, kep: ct.W.soVoi(0) > 0 || (!ct.A.laKhong() && !ct.B.laKhong()) });
+    }
+    const khop = ung.find((u) => u.khop && u.kep);
+    if (coThanhPhan) {
+      const u = ung.find((x) => x.khop) || ung[0];
+      kq.set(i, { pha: u?.chu || '', lyDo: 'dòng ghi “thành phần …”' });
+    } else if (khop) {
+      kq.set(i, { pha: khop.chu, lyDo: `số khớp thành phần ${hienCongThuc(khop.congThuc)} tính từ công thức (${vietSo(khop.ct.A, 2)} % ${ten.A}; ${vietSo(khop.ct.B, 2)} % ${ten.B})` });
+    }
+  });
+  return kq;
 }

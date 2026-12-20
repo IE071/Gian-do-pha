@@ -31,6 +31,15 @@ export function dsRanTrong(lop, chat) {
   return [...kq.values()];
 }
 
+/** Pha "chỉ tham chiếu" của các nhiệt độ đang vẽ: [{ khoa, r, lop }], bỏ pha đã được dùng ở một nhiệt độ khác (đã vẽ như chất rắn thường). */
+export function dsThamChieu(lop) {
+  const kq = new Map();
+  lop.forEach((l, i) => {
+    for (const r of l.thamChieu || []) if (!lop.some((x) => x.ran.has(r.khoa)) && !kq.has(r.khoa)) kq.set(r.khoa, { khoa: r.khoa, r, lop: i });
+  });
+  return [...kq.values()];
+}
+
 /** Tìm đối tượng gần điểm ảnh q nhất: { loai, lop, vat, tp }. tp là thành phần tại chỗ chạm (đã kéo về đúng đường nếu là đường). */
 export function timDoiTuong(q, { tg, kn, lop, chat, camUng }) {
   const doi = taoDoi(tg, kn);
@@ -45,6 +54,7 @@ export function timDoiTuong(q, { tg, kn, lop, chat, camUng }) {
     xetDiem(d.q, { loai: d.loai, lop: d.lop, vat: d.vat, tp: { A: 0, B: 0, W: 0, [d.k]: 100 } }, 0);
   }
   for (const { khoa, r, lop: i } of dsRanTrong(lop, chat)) xetDiem(doi(r), { loai: 'ran', lop: i, vat: khoa, tp: tpCua(r) }, 0);
+  for (const { khoa, r, lop: i } of dsThamChieu(lop)) xetDiem(doi(r), { loai: 'thamChieu', lop: i, vat: khoa, tp: tpCua(r) }, -1);
   lop.forEach((l, i) => {
     for (const d of l.dn.diem) xetDiem(doi(d), { loai: 'diem', lop: i, vat: d, tp: tpCua(d) }, d.pha.length === 2 ? 2 : 0);
   });

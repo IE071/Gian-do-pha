@@ -11,6 +11,8 @@ import { ionChung, tenChat, tenKhoang } from '../tinh/ten-chat.js';
 import { vietSo } from '../tinh/lam-tron.js';
 import { bangNhap, danhMucPha } from './sua-bang.js';
 import { hopDanBang } from './dan-bang.js';
+import { docPhaRan } from '../du-lieu/doc-pha-ran.js';
+import { deNghiTrangThai } from '../du-lieu/chuyen-doi.js';
 
 export function manSuaHe(heId, bangId) {
   const he = app.timHe(heId);
@@ -76,7 +78,7 @@ export function manSuaHe(heId, bangId) {
   }
 
   const vePha = () => thay(khungPha, danhMucPha({
-    app, he, khiDoi: () => luu(),
+    app, he, khiDoi: () => { luu(); bn?.kiemTra(); },
     thanhPhan: (khoa, ct) => {
       const thongTin = { tenKhoang: tenKhoang(ct), tenHoaHoc: tenChat(ct) };
       try {
@@ -89,7 +91,7 @@ export function manSuaHe(heId, bangId) {
 
   async function dan(chu = '') {
     const bang = dangMo;
-    const kq = await hopDanBang({ he, bang, chu });
+    const kq = await hopDanBang({ he, bang, chu, bo: app.bo() });
     if (!kq) return;
     if (hai) {
       // Mọi bảng gộp chung một giản đồ nên khác đơn vị thì chỉ cần để sang bảng khác.
@@ -123,6 +125,13 @@ export function manSuaHe(heId, bangId) {
       }
       b.donVi = kq.donVi;
       b.dong = kq.thayCu ? n.dong : [...b.dong, ...n.dong];
+      if (n.ran.length) {
+        // Dòng thành phần pha rắn sang bảng pha rắn; pha đã có thì thay bằng số vừa dán.
+        const khoa = (r) => docPhaRan(r.pha, he.phaRan).pha[0]?.khoa;
+        const moi = n.ran.map((r) => ({ pha: r.pha, a: r.a, b: r.b, trangThai: deNghiTrangThai(he, b, khoa(r)) }));
+        const cu = kq.thayCu ? [] : b.ran || [];
+        b.ran = [...cu.filter((r) => !moi.some((m) => khoa(m) === khoa(r))), ...moi];
+      }
       dau ||= b;
     }
     capNhatPhaRan(he);

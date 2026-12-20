@@ -1,6 +1,9 @@
 // Cấu trúc một hệ 2 hoặc 3 cấu tử và các thao tác nhỏ trên nó.
 // he = { id, soCauTu: 2 | 3, ten, muoiA, muoiB ('' khi 2 cấu tử), phaRan: { khóa: { congThuc, ten, mau } }, bang: [bang], taoLuc, suaLuc }
-// Hệ 3 cấu tử, mỗi bảng một nhiệt độ: bang = { id, nhietDo: '25', donVi: 'pt' | 'g100' | 'mol1000', nguon, dong: [{ a, b, pha }] }
+// Hệ 3 cấu tử, mỗi bảng một nhiệt độ: bang = { id, nhietDo: '25', donVi: 'pt' | 'g100' | 'mol1000', nguon, dong: [{ a, b, pha }],
+//   ran: [{ pha, a, b, trangThai: 'ben' | 'thamChieu' }], giaBen? }
+//   dong là bảng điểm dung dịch; ran là bảng pha rắn, chỉ lưu dòng người dùng thêm hoặc sửa (a, b là % ghi đè, trống thì tính từ công thức),
+//   pha ghi ở cột pha rắn của dong tự có trong bảng pha rắn. giaBen: cho phép dùng pha "chỉ tham chiếu" (giả bền). Bảng chưa có ran là bảng cũ.
 // Hệ 2 cấu tử, nhiệt độ ở từng dòng:  bang = { id, nhietDo: '', donVi, nguon, dong: [{ t, a, pha }] }, các bảng gộp lại khi vẽ
 // t, a, b, pha giữ nguyên chữ đã nhập.
 import { hienCongThuc, khaiTrien } from '../tinh/cong-thuc.js';
@@ -25,7 +28,7 @@ export const laHai = (he) => he.soCauTu === 2;
 /** Công thức các cấu tử, nước ở cuối. */
 export const cauTu = (he) => [he.muoiA, ...(laHai(he) ? [] : [he.muoiB]), 'H2O'];
 
-export const taoBang = (nhietDo = '', donVi = 'pt') => ({ id: taoId(), nhietDo, donVi, nguon: '', dong: [] });
+export const taoBang = (nhietDo = '', donVi = 'pt') => ({ id: taoId(), nhietDo, donVi, nguon: '', dong: [], ran: [] });
 
 export const tenHe = (he) => he.ten?.trim() || cauTu(he).map((c) => hienCongThuc(c) || '?').join(' – ');
 
@@ -69,7 +72,10 @@ export function capNhatPhaRan(he) {
   const dung = new Map();
   const lay = (chuoi, ds) => docPhaRan(chuoi, ds).pha.forEach((p) => p.khoa !== KHOA_NUOC && dung.set(p.khoa, p.congThuc));
   for (const m of cauTu(he).slice(0, -1)) lay(m, {});
-  for (const b of he.bang) for (const d of b.dong) lay(d.pha, he.phaRan);
+  for (const b of he.bang) {
+    for (const d of b.dong) lay(d.pha, he.phaRan);
+    for (const r of laHai(he) ? [] : b.ran || []) lay(r.pha, he.phaRan);
+  }
   for (const [k, p] of Object.entries(he.phaRan)) if (!dung.has(k) && !p.ten && !p.giuMau) delete he.phaRan[k];
   const mauDung = new Set(Object.values(he.phaRan).map((p) => p.mau));
   for (const [khoa, congThuc] of dung) {

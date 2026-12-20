@@ -1,7 +1,9 @@
 // Đóng gói toàn bộ dữ liệu thành một file JSON và đọc lại. Không tin nội dung file: ép kiểu từng trường.
 export const DINH_DANG = 'gian-do-pha';
-// 2: thêm hệ 2 cấu tử (nhiệt độ ghi ở từng dòng) và cách làm tròn. Đọc được cả file bản 1.
-export const PHIEN_BAN = 2;
+// 2: thêm hệ 2 cấu tử (nhiệt độ ghi ở từng dòng) và cách làm tròn.
+// 3: bảng 3 cấu tử có bảng pha rắn riêng (ran, giaBen). Đọc được cả file bản 1, 2: bảng 3 cấu tử của các bản này chưa có ran,
+//    app hỏi người dùng rồi chuyển (chuyen-doi.js), không tự đoán.
+export const PHIEN_BAN = 3;
 
 export const dongGoi = ({ he = [], gianDo = [], caiDat = null }) => ({
   dinhDang: DINH_DANG, phienBan: PHIEN_BAN, xuatLuc: new Date().toISOString(), he, gianDo, caiDat,
@@ -25,6 +27,8 @@ function docHe(h) {
       donVi: ['pt', 'g100', 'mol1000'].includes(b?.donVi) ? b.donVi : 'pt',
       nguon: chu(b?.nguon),
       dong: mang(b?.dong).map((d) => ({ ...(hai ? { t: chu(d?.t), a: chu(d?.a) } : { a: chu(d?.a), b: chu(d?.b) }), pha: chu(d?.pha) })),
+      ...(!hai && Array.isArray(b?.ran) ? { ran: b.ran.map((r) => ({ pha: chu(r?.pha), a: chu(r?.a), b: chu(r?.b), trangThai: r?.trangThai === 'thamChieu' ? 'thamChieu' : 'ben' })) } : {}),
+      ...(!hai && b?.giaBen === true ? { giaBen: true } : {}),
     })),
     taoLuc: chu(h.taoLuc), suaLuc: chu(h.suaLuc),
   };

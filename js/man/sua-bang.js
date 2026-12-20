@@ -10,6 +10,7 @@ import { kiemTraBang2 } from '../du-lieu/kiem-tra-2ct.js';
 import { docPhaRan } from '../du-lieu/doc-pha-ran.js';
 import { capNhatPhaRan, khoaMuoi, laHai } from '../du-lieu/he.js';
 import { KHOA_NUOC } from '../tinh/vung.js';
+import { bangRan } from './bang-ran.js';
 
 const tieuDeCot = (donVi, ten) => (donVi === 'pt' ? `% ${ten}` : `${ten}, ${DON_VI[donVi].ngan}`);
 const NUOC_DA = { congThuc: 'nước đá' };
@@ -31,6 +32,8 @@ export function bangNhap({ app, he, bang, khiDoi, khiDan, khiDoiNhiet }) {
     kiemTra();
     khiDoi();
   };
+  // Hệ 3 cấu tử: bảng pha rắn của nhiệt độ này, nằm dưới bảng điểm dung dịch.
+  const br = hai ? null : bangRan({ app, he, bang, doi });
 
   function oSo(dong, khoa) {
     return h('input', {
@@ -123,9 +126,11 @@ export function bangNhap({ app, he, bang, khiDoi, khiDan, khiDoiNhiet }) {
       const loi = (r?.loi || []).filter((l) => !dangGo || !/^Chưa/.test(l));
       const doiRa = tp && bang.donVi !== 'pt'
         ? `= ${vietSo(tp.A, n)} % ${hienCongThuc(he.muoiA)}; ${hai ? '' : `${vietSo(tp.B, n)} % ${hienCongThuc(he.muoiB)}; `}${vietSo(tp.W, n)} % H₂O` : '';
-      dong.ghi.hidden = !loi.length && !doiRa;
+      // Dòng bị bỏ qua (cân bằng với pha chỉ tham chiếu) thì ghi lý do ngay dưới dòng.
+      const boQua = r?.boQua ? r.canhBao.join('. ') : '';
+      dong.ghi.hidden = !loi.length && !doiRa && !boQua;
       dong.ghi.classList.toggle('loi', loi.length > 0);
-      dong.ghi.firstChild.textContent = loi.join('. ') || doiRa;
+      dong.ghi.firstChild.textContent = loi.join('. ') || [boQua, doiRa].filter(Boolean).join('. ');
       dong.oPha.setAttribute('aria-invalid', String(loi.some((l) => /pha rắn|tạo được|nằm cân bằng/.test(l))));
     }
     // Lỗi của riêng từng dòng đã ghi ngay dưới dòng đó, ở đây chỉ nêu lỗi chung của bảng.
@@ -136,7 +141,7 @@ export function bangNhap({ app, he, bang, khiDoi, khiDan, khiDoiNhiet }) {
     const dem = (ds, ten) => (ds.length ? `, ${ds.length} ${ten}` : '');
     const diem = !soLoi && (hai
       ? dem(kq.gd.baPha.filter((b) => b.loai === 'eutecti'), 'điểm eutecti') + dem(kq.gd.baPha.filter((b) => b.loai === 'chuyen'), 'điểm chuyển pha')
-      : `, ${kq.dangNhiet.haiPha.length} điểm hai pha rắn`);
+      : `, ${kq.dangNhiet.haiPha.length} điểm bất biến (hai pha rắn), ${kq.ran.size} pha rắn dùng để vẽ${kq.thamChieu.length ? `, ${kq.thamChieu.length} pha chỉ tham chiếu` : ''}`);
     oNuocDa.hidden = !hai || he.bang.some((b) => b.dong.some((d) => Number(docSo(d.a).giaTri) === 0 && docPhaRan(d.pha).pha.some((p) => p.khoa === KHOA_NUOC)));
     thay(tomTat,
       coDong && soLoi > 0 && h('div', { class: 'bao loi' }, h('p', {}, `Còn ${soLoi} lỗi, sửa xong mới vẽ được giản đồ.`),
@@ -144,7 +149,9 @@ export function bangNhap({ app, he, bang, khiDoi, khiDan, khiDoiNhiet }) {
       coDong && !soLoi && h('div', { class: 'bao tot' },
         `Số liệu hợp lệ: ${kq.dong.filter((d) => !d.trong).length} dòng${diem}.`),
       coDong && kq.canhBao.length > 0 && h('div', { class: 'bao canh-bao' }, h('p', {}, 'Nên xem lại:'),
-        h('ul', {}, kq.canhBao.map((l) => h('li', {}, l)))));
+        h('ul', {}, kq.canhBao.map((l) => h('li', {}, l)))),
+      coDong && kq.nhac?.length > 0 && h('p', { class: 'phu' }, `Nhắc: ${kq.nhac.map((l) => l.charAt(0).toLowerCase() + l.slice(1)).join('; ')}.`));
+    br?.capNhat(kq);
     return kq;
   }
 
@@ -185,7 +192,8 @@ export function bangNhap({ app, he, bang, khiDoi, khiDan, khiDoiNhiet }) {
       type: 'text', value: bang.nguon, placeholder: 'vd giáo trình, trang, bảng số',
       oninput: (e) => { bang.nguon = e.target.value; doi(); },
     }))),
-  h('table', { class: 'bang-nhap' }, dauBang, than), goiY, oNuocDa, tomTat);
+  !hai && h('h3', { style: 'margin:0' }, 'Bảng điểm dung dịch bão hòa'),
+  h('table', { class: 'bang-nhap' }, dauBang, than), goiY, oNuocDa, br?.el, tomTat);
   veLai();
   return { el, veLai, kiemTra, oNhiet };
 }

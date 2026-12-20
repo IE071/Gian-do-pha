@@ -93,9 +93,9 @@ nhom('báo lỗi số liệu', () => {
     coLoi(sua(GIA_DON_GIAN, (b) => { b.nhietDo = ''; }), /nhiệt độ/);
     coLoi(sua(GIA_DON_GIAN, (b) => { b.nhietDo = '90,0'; }), /đã có một bảng khác/);
   });
-  test('số gấp khúc ngược và thiếu nguồn thì cảnh báo, vẫn vẽ', () => {
+  test('số gấp khúc ngược thì cảnh báo, thiếu nguồn chỉ nhắc (không phải cảnh báo), vẫn vẽ', () => {
     const r = sua(GIA_DON_GIAN, (b) => { b.dong[1] = { a: '3', b: '1.2', pha: 'NaCl' }; b.nguon = ''; });
-    dung(r.dangNhiet && r.canhBao.some((c) => /Chưa ghi nguồn/.test(c)), r.loi.join());
+    dung(r.dangNhiet && r.nhac.some((c) => /Chưa ghi nguồn/.test(c)) && !r.canhBao.some((c) => /nguồn/.test(c)), r.loi.join());
     const r2 = sua(GIA_DON_GIAN, (b) => { b.dong.splice(1, 1, { a: '70', b: '20', pha: 'NaCl' }); });
     dung(r2.canhBao.some((c) => /gấp ngược/.test(c)), r2.canhBao.join(' | '));
   });

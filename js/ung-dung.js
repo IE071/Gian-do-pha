@@ -1,6 +1,7 @@
 // Trạng thái chung của app: các hệ, giản đồ đã lưu, cài đặt; mọi thay đổi đi qua đây rồi mới xuống kho.
 import { kho, xinGiuLau } from './du-lieu/kho.js';
 import { capNhatPhaRan } from './du-lieu/he.js';
+import { chuyenHe } from './du-lieu/chuyen-doi.js';
 import { layBo, MAC_DINH_NTK } from './tinh/nguyen-tu-khoi.js';
 import { thongBao } from './giao-dien/hop-thoai.js';
 import { sauMotLuc } from './giao-dien/dom.js';
@@ -22,6 +23,20 @@ export const app = {
   async mo() {
     const [he, gianDo, caiDat] = await Promise.all([kho.tatCa('he'), kho.tatCa('gianDo'), kho.lay('caiDat', 'chung')]);
     Object.assign(app, { he, gianDo, caiDat: { ...structuredClone(CAI_DAT), ...caiDat } });
+  },
+
+  /**
+   * Chuyển các hệ còn ở cấu trúc cũ (bảng 3 cấu tử chưa có bảng pha rắn). Bảng không có dòng đáng ngờ thì chuyển và ghi luôn,
+   * không đổi số liệu, không đổi giờ sửa. Trả về các bảng cần hỏi người dùng (chuyen-doi.js).
+   */
+  async chuyenCu() {
+    const hoi = [];
+    for (const he of app.he) {
+      const kq = chuyenHe(he, app.bo());
+      if (kq.doi) await kho.ghi('he', he).catch(baoLoi);
+      hoi.push(...kq.hoi);
+    }
+    return hoi;
   },
 
   bo: () => layBo(app.caiDat.ntk),

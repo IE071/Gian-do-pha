@@ -77,3 +77,45 @@ export const THAT3_NACL_NA2SO4 = {
     { id: 'that-3-t25', nhietDo: '25', nguon: NGUON, donVi: 'pt', dong: dong3(CHU_NACL_NA2SO4, '25') },
   ],
 };
+
+// ---- Số liệu người dùng đưa ngày 20/12/2026 (đợt 4 phần), hệ K2SO4–MgSO4–H2O, % khối lượng; app không nạp.
+// 50 °C: 4 điểm dung dịch và 3 pha rắn. % pha rắn chép đúng như người dùng ghi (thành số ghi đè trong bảng pha rắn),
+//   senit để "chỉ tham chiếu" (giả bền ở 50 °C) như người dùng ghi.
+// 25 °C: bảng của sách (a, P, E, b là tên người dùng ghi). Đề không ghi pha rắn cho các dòng giữa, lấy theo nhánh sách ghi:
+//   a…P là nhánh K2SO4, P…E là nhánh senit, b là epsomit. Bảng pha rắn để trống: % tính từ công thức.
+const NGUON_KM = 'Người dùng đưa ngày 20/12/2026';
+export const THAT3_K2SO4_MGSO4 = {
+  id: 'that-k2so4-mgso4', soCauTu: 3, ten: 'K2SO4–MgSO4–H2O (người dùng đưa)', muoiA: 'K2SO4', muoiB: 'MgSO4', phaRan: {},
+  bang: [
+    {
+      id: 'that-km-25', nhietDo: '25', nguon: `${NGUON_KM} (bảng của sách)`, donVi: 'pt', ran: [],
+      dong: [
+        { a: '10.75', b: '0', pha: 'K2SO4' }, { a: '10.90', b: '5.00', pha: 'K2SO4' }, { a: '10.90', b: '10.00', pha: 'K2SO4' },
+        { a: '10.80', b: '12.60', pha: 'K2SO4 + senit' }, { a: '9.20', b: '15.00', pha: 'senit' }, { a: '6.60', b: '20.00', pha: 'senit' },
+        { a: '4.40', b: '25.00', pha: 'senit' }, { a: '4.00', b: '26.30', pha: 'senit + epsomit' }, { a: '0', b: '27.00', pha: 'epsomit' },
+      ],
+    },
+    {
+      id: 'that-km-50', nhietDo: '50', nguon: NGUON_KM, donVi: 'pt',
+      dong: [
+        { a: '14.2', b: '0.0', pha: 'K2SO4' }, { a: '13.0', b: '17.1', pha: 'K2SO4 + leonit' },
+        { a: '4.4', b: '32.1', pha: 'leonit + MgSO4.6H2O' }, { a: '0.0', b: '33.2', pha: 'MgSO4.6H2O' },
+      ],
+      ran: [
+        { pha: 'leonit', a: '47.5', b: '32.85', trangThai: 'ben' },
+        { pha: 'senit', a: '43.25', b: '29.90', trangThai: 'thamChieu' },
+        { pha: 'MgSO4.6H2O', a: '0', b: '52.69', trangThai: 'ben' },
+      ],
+    },
+  ],
+};
+
+// Bảng 50 °C ở cấu trúc cũ (trước đợt 4 phần): 3 dòng thành phần pha rắn nằm lẫn trong bảng điểm dung dịch, không có `ran`.
+// Dựng lại lỗi người dùng báo: 3 cảnh báo giả, nhánh leonit nối tới điểm thành phần leonit.
+export const CU3_K2SO4_MGSO4_50 = {
+  id: 'cu-k2so4-mgso4', soCauTu: 3, ten: 'K2SO4–MgSO4–H2O (cấu trúc cũ)', muoiA: 'K2SO4', muoiB: 'MgSO4', phaRan: {},
+  bang: [{
+    id: 'cu-km-50', nhietDo: '50', nguon: NGUON_KM, donVi: 'pt',
+    dong: [...THAT3_K2SO4_MGSO4.bang[1].dong, ...THAT3_K2SO4_MGSO4.bang[1].ran.map(({ pha, a, b }) => ({ a, b, pha }))],
+  }],
+};

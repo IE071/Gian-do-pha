@@ -28,6 +28,10 @@ export const veSoc = ({ id, mau }) =>
 export const veTron = (q, r, tt) => s('circle', { cx: SO(q.x), cy: SO(q.y), r, ...tt });
 export const veVuong = (q, mau) =>
   s('rect', { x: SO(q.x - 4.5), y: SO(q.y - 4.5), width: 9, height: 9, fill: mau || '#fff', stroke: MUC, 'stroke-width': 1.2 });
+/** Pha "chỉ tham chiếu": ô vuông mờ (nền nhạt màu pha), viền mực nét đứt. */
+export const veVuongMo = (q, mau) =>
+  s('rect', { x: SO(q.x - 5), y: SO(q.y - 5), width: 10, height: 10, fill: nhat(mau || MUC, 0.35), stroke: MUC, 'stroke-opacity': 0.7,
+    'stroke-width': 1.3, 'stroke-dasharray': '2.5 1.5' });
 export const veM = (q) => [veTron(q, 6.5, { fill: '#fff', stroke: NHAN, 'stroke-width': 2.5 }), veTron(q, 2, { fill: NHAN })];
 
 /** Gom các nhãn cần đặt. them(khóa, chữ, điểm neo, { co, dam, uuTien, huong, daGiac, ngoai }). */

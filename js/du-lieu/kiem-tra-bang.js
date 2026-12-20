@@ -50,9 +50,12 @@ export function thanhPhanRan(congThuc, he, bo) {
   return { A: pt[0], B: laHai(he) ? PhanSo.KHONG : pt[1], W: pt[pt.length - 1] };
 }
 
-/** kyHieu: chữ ghi trên giản đồ, là tên người dùng đặt cho hydrat và muối kép, không có thì là công thức. */
-export function moTaRan(khoa, congThuc, he, bo) {
-  const tp = thanhPhanRan(congThuc, he, bo);
+/**
+ * kyHieu: chữ ghi trên giản đồ, là tên người dùng đặt cho hydrat và muối kép, không có thì là công thức.
+ * ghiDe: thành phần { A, B, W } người dùng ghi ở bảng pha rắn, null thì tính từ công thức.
+ */
+export function moTaRan(khoa, congThuc, he, bo, ghiDe = null) {
+  const tp = ghiDe || thanhPhanRan(congThuc, he, bo);
   const tenDat = he.phaRan[khoa]?.ten;
   return {
     khoa, congThuc, tp, a: tp.A.so(), b: tp.B.so(),
@@ -61,8 +64,73 @@ export function moTaRan(khoa, congThuc, he, bo) {
   };
 }
 
-function kiemTraDong(d, so, { he, bang, bo, M, ran, ten }) {
-  const kq = { so, loi: [], canhBao: [], trong: false, tp: null, pha: [] };
+/** Thành phần ghi tay lệch quá chừng này (theo %) so với thành phần tính từ công thức thì cảnh báo. */
+export const LECH_CONG_THUC = 0.5;
+export const TRANG_THAI = { ben: 'bền', thamChieu: 'chỉ tham chiếu' };
+const lechTp = (p, q) => Math.max(Math.abs(p.A.so() - q.A.so()), Math.abs(p.B.so() - q.B.so()));
+
+/**
+ * Bảng pha rắn của một nhiệt độ (hệ 3 cấu tử): các dòng bang.ran người dùng ghi, rồi các pha có ở cột pha rắn của bảng điểm
+ * dung dịch mà bang.ran chưa có (tính % từ công thức, trạng thái bền). phaDong: [{ khoa, congThuc }] đọc từ bảng điểm dung dịch.
+ * Mỗi mục { so (số dòng trong bang.ran, 0 nếu tự có), ghi (dòng đã lưu | null), khoa, congThuc, tp, tpCongThuc, ghiDe, trangThai, loi, canhBao, trong? }.
+ */
+export function bangPhaRan(he, bang, bo, phaDong = []) {
+  const ten = { A: hienCongThuc(he.muoiA), B: hienCongThuc(he.muoiB) };
+  const ds = (bang.ran || []).map((r, i) => {
+    const muc = { so: i + 1, ghi: r, khoa: null, congThuc: '', tp: null, tpCongThuc: null, ghiDe: false,
+      trangThai: r.trangThai === 'thamChieu' ? 'thamChieu' : 'ben', loi: [], canhBao: [] };
+    const a = docSo(r.a);
+    const b = docSo(r.b);
+    if (!String(r.pha ?? '').trim()) {
+      if (a.trong && b.trong) muc.trong = true;
+      else muc.loi.push('Chưa ghi pha rắn (công thức hoặc tên)');
+      return muc;
+    }
+    const { pha, loi } = docPhaRan(r.pha, he.phaRan);
+    muc.loi.push(...loi);
+    if (pha.length > 1) muc.loi.push('Mỗi dòng của bảng pha rắn chỉ ghi một pha');
+    if (loi.length || pha.length !== 1) return muc;
+    Object.assign(muc, { khoa: pha[0].khoa, congThuc: pha[0].congThuc });
+    const tinh = thu(() => thanhPhanRan(muc.congThuc, he, bo));
+    if (tinh.loi) {
+      muc.loi.push(tinh.loi.message);
+      return muc;
+    }
+    muc.tp = muc.tpCongThuc = tinh.kq;
+    if ((a.trong && b.trong) || muc.khoa === KHOA_NUOC) return muc;
+    for (const [x, k] of [[a, 'A'], [b, 'B']]) {
+      if (x.trong) muc.loi.push(`Chưa ghi %${ten[k]}: ghi cả hai số, hoặc để trống cả hai để app tính từ công thức`);
+      else if (x.loi) muc.loi.push(x.loi);
+      else if (Number(x.giaTri) < 0) muc.loi.push(`%${ten[k]} không thể âm`);
+    }
+    if (muc.loi.length) return muc;
+    const [A, B] = [PhanSo.tao(a.giaTri), PhanSo.tao(b.giaTri)];
+    if (A.cong(B).soVoi(100) > 0) {
+      muc.loi.push(`Tổng %${ten.A} + %${ten.B} = ${vietSo(A.cong(B), 2)}, quá 100`);
+      return muc;
+    }
+    Object.assign(muc, { tp: { A, B, W: PhanSo.TRAM.tru(A).tru(B) }, ghiDe: true });
+    const lech = lechTp(muc.tp, muc.tpCongThuc);
+    if (lech > LECH_CONG_THUC) {
+      muc.canhBao.push(`Thành phần ghi tay lệch ${vietSo(lech, 2)} % so với thành phần tính từ công thức (${vietSo(muc.tpCongThuc.A, 2)} % ${ten.A}; ${vietSo(muc.tpCongThuc.B, 2)} % ${ten.B}), xem lại`);
+    }
+    return muc;
+  });
+  ds.forEach((m, i) => {
+    if (m.khoa && ds.findIndex((x) => x.khoa === m.khoa) < i) m.loi.push(`${hienCongThuc(m.congThuc)} đã có ở dòng ${ds.findIndex((x) => x.khoa === m.khoa) + 1}`);
+  });
+  for (const p of phaDong) {
+    if (ds.some((m) => m.khoa === p.khoa)) continue;
+    const tinh = thu(() => thanhPhanRan(p.congThuc, he, bo));
+    // Pha không tạo được từ các cấu tử thì lỗi đã báo ở dòng dung dịch ghi pha đó.
+    if (!tinh.loi) ds.push({ so: 0, ghi: null, khoa: p.khoa, congThuc: p.congThuc, tp: tinh.kq, tpCongThuc: tinh.kq, ghiDe: false, trangThai: 'ben', loi: [], canhBao: [] });
+  }
+  return ds;
+}
+
+/** tatCa: Map khóa → chất rắn của bảng pha rắn (kể cả pha chỉ tham chiếu); ran: các pha được dùng để vẽ và tính. */
+function kiemTraDong(d, so, { he, bang, bo, M, tatCa, ran, ten }) {
+  const kq = { so, loi: [], canhBao: [], trong: false, boQua: false, tp: null, pha: [] };
   const a = docSo(d.a);
   const b = docSo(d.b);
   if (a.trong && b.trong && !String(d.pha ?? '').trim()) return { ...kq, trong: true };
@@ -86,15 +154,16 @@ function kiemTraDong(d, so, { he, bang, bo, M, ran, ten }) {
   if (!pha.length && !loi.length) kq.loi.push('Chưa ghi pha rắn nằm cân bằng với dung dịch');
   if (pha.length > 2) kq.loi.push('Ở một nhiệt độ, dung dịch chỉ nằm cân bằng với tối đa 2 pha rắn');
   for (const p of pha) {
-    if (!ran.has(p.khoa)) {
+    if (!tatCa.has(p.khoa)) {
       const r = thu(() => moTaRan(p.khoa, p.congThuc, he, bo));
-      if (r.loi) {
-        kq.loi.push(r.loi.message);
-        continue;
-      }
-      ran.set(p.khoa, r.kq);
+      kq.loi.push(r.loi ? r.loi.message : `${hienCongThuc(p.congThuc)}: bảng pha rắn còn lỗi ở pha này`);
+      continue;
     }
-    const r = ran.get(p.khoa);
+    const r = tatCa.get(p.khoa);
+    if (!ran.has(p.khoa) && !kq.boQua) {
+      kq.boQua = true;
+      kq.canhBao.push(`Cân bằng với ${r.ten || hienCongThuc(r.congThuc)}, pha đang để “${TRANG_THAI.thamChieu}”, nên dòng này không dùng để vẽ. Muốn dùng thì bật “Cho phép dùng pha giả bền” ở bảng pha rắn`);
+    }
     if (!kq.tp) continue;
     for (const k of ['A', 'B']) {
       if (kq.tp[k].laKhong() && !r.tp[k].laKhong()) {
@@ -130,13 +199,14 @@ function canhBaoHinh(dn, ran, ten) {
 }
 
 /**
- * Kiểm tra cả bảng. Trả về { nhietDo, dong: [kết quả từng dòng], loi, canhBao, ran, M, dangNhiet }.
- * loi/canhBao đã gộp cả lỗi từng dòng (kèm số dòng). dangNhiet là null khi còn lỗi.
+ * Kiểm tra cả bảng. Trả về { nhietDo, dong: [kết quả từng dòng], loi, canhBao, nhac, ran, thamChieu, dsRan, M, dangNhiet }.
+ * loi/canhBao đã gộp cả lỗi từng dòng (kèm số dòng). nhac: điều nên ghi thêm nhưng không phải số liệu sai. dangNhiet là null khi còn lỗi.
+ * ran: Map các pha dùng để vẽ và tính; thamChieu: pha "chỉ tham chiếu" chưa được phép dùng; dsRan: bảng pha rắn đầy đủ (bangPhaRan).
  */
 export function kiemTraBang(he, bang, bo) {
   const { loi, canhBao, M } = phanTichHe(he, bo);
+  const nhac = [];
   const ten = { A: hienCongThuc(he.muoiA), B: hienCongThuc(he.muoiB) };
-  const ran = new Map();
   const t = docSo(bang.nhietDo);
   if (t.trong) loi.push('Chưa nhập nhiệt độ');
   else if (t.loi) loi.push(`Nhiệt độ: ${t.loi}`);
@@ -147,12 +217,26 @@ export function kiemTraBang(he, bang, bo) {
     if (he.bang.some((x) => x.id !== bang.id && soNhietDo(x.nhietDo) === so)) loi.push(`Hệ này đã có một bảng khác ở ${vietNhietDo(bang.nhietDo)}`);
   }
   const heHong = loi.some((l) => /^Muối|trùng nhau|ion chung/.test(l));
-  const dong = heHong ? [] : bang.dong.map((d, i) => kiemTraDong(d, i + 1, { he, bang, bo, M, ran, ten }));
+  const dsRan = heHong ? [] : bangPhaRan(he, bang, bo, bang.dong.flatMap((d) => docPhaRan(d.pha, he.phaRan).pha));
+  const tatCa = new Map();
+  const ran = new Map();
+  const thamChieu = [];
+  for (const m of dsRan) {
+    loi.push(...m.loi.map((l) => `Bảng pha rắn, dòng ${m.so}: ${l}`));
+    canhBao.push(...m.canhBao.map((l) => `Bảng pha rắn, dòng ${m.so}: ${l}`));
+    if (m.trong || m.loi.length || !m.tp) continue;
+    const r = { ...moTaRan(m.khoa, m.congThuc, he, bo, m.tp), tpCongThuc: m.tpCongThuc, ghiDe: m.ghiDe, trangThai: m.trangThai };
+    tatCa.set(m.khoa, r);
+    if (m.trangThai === 'ben' || bang.giaBen) ran.set(m.khoa, r);
+    else thamChieu.push(r);
+  }
+  const dong = heHong ? [] : bang.dong.map((d, i) => kiemTraDong(d, i + 1, { he, bang, bo, M, tatCa, ran, ten }));
   for (const d of dong) {
     loi.push(...d.loi.map((l) => `Dòng ${d.so}: ${l}`));
     canhBao.push(...d.canhBao.map((l) => `Dòng ${d.so}: ${l}`));
   }
-  const co = dong.filter((d) => !d.trong);
+  const coGhi = dong.filter((d) => !d.trong);
+  const co = coGhi.filter((d) => !d.boQua);
   for (let i = 0; i < co.length; i++) {
     for (let j = i + 1; j < co.length; j++) {
       if (co[i].tp && co[j].tp && co[i].a === co[j].a && co[i].b === co[j].b) canhBao.push(`${soDong(co[i], co[j])} có cùng thành phần`);
@@ -162,12 +246,13 @@ export function kiemTraBang(he, bang, bo) {
       }
     }
   }
-  if (!heHong && !co.length) loi.push('Bảng chưa có dòng nào');
+  if (!heHong && !coGhi.length) loi.push('Bảng chưa có dòng nào');
+  else if (!heHong && !co.length) loi.push(`Mọi điểm dung dịch đều cân bằng với pha “${TRANG_THAI.thamChieu}”, chưa có gì để vẽ`);
   let dangNhiet = null;
   if (!loi.length) {
     dangNhiet = dungDangNhiet(co, ran);
     canhBao.push(...canhBaoHinh(dangNhiet, ran, ten).map((c) => c[0].toUpperCase() + c.slice(1)));
   }
-  if (!String(bang.nguon ?? '').trim()) canhBao.push('Chưa ghi nguồn số liệu');
-  return { nhietDo: t.giaTri ?? null, dong, loi, canhBao, ran, M, dangNhiet };
+  if (!String(bang.nguon ?? '').trim()) nhac.push('Chưa ghi nguồn số liệu');
+  return { nhietDo: t.giaTri ?? null, dong, loi, canhBao, nhac, ran, thamChieu, dsRan, M, dangNhiet };
 }

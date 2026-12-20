@@ -121,6 +121,7 @@ function moTaDiem(lop, d, chat, n) {
 export function moTa(chon, lop, chat, n, saiSo) {
   const { loai, vat, tp } = chon;
   if (loai === 'ran') return moTaRan(lop, vat, chat);
+  if (loai === 'thamChieu') return moTaThamChieu(lop, vat);
   if (loai === 'diem') return moTaDiem(lop, vat, chat, n);
   if (loai === 'nuoc') {
     return { tieuDe: 'H₂O', phu: 'nước', mau: chat.W.mau, tp,
@@ -157,6 +158,18 @@ export function moTa(chon, lop, chat, n, saiSo) {
   const v = tt.vung && !/^Bão hòa|^Vừa/.test(tt.tomTat) ? moTaVung(lop, tt.vung) : null;
   return { tieuDe: v ? v.tieuDe : hoa(tt.tomTat), trangThai: tt.trangThai, pha: tt.pha, tp, yNghia: [tt.yNghia],
     mau: tt.vung?.loai === 'L' ? chat.W.mau : tt.vung?.pha.length === 1 ? lop.ran.get(tt.vung.pha[0]).mau : null };
+}
+
+/** Pha "chỉ tham chiếu" của bảng pha rắn: chỉ đánh dấu, không dùng để vẽ hay tính. */
+function moTaThamChieu(lop, khoa) {
+  const r = lop.thamChieu.find((x) => x.khoa === khoa);
+  return {
+    tieuDe: `${r.ten || hienCongThuc(r.congThuc)} (chỉ tham chiếu)`, phu: [hienCongThuc(r.congThuc), r.tenHoaHoc].filter(Boolean).join(', '),
+    mau: r.mau, tp: r.tp, trangThai: 'Chỉ tham chiếu', pha: [],
+    yNghia: [`Pha này ghi ở bảng pha rắn ${nhietDo(lop)} với trạng thái “chỉ tham chiếu” (vd giả bền ở nhiệt độ này). App chỉ đánh dấu mờ, không dùng nó để vẽ đường bão hòa, tam giác cân bằng hay để tính.`,
+      'Muốn dùng thì bật “Cho phép dùng pha giả bền” ở bảng pha rắn của nhiệt độ này.'],
+    ghiChu: [r.ghiDe ? 'Thành phần ghi tay ở bảng pha rắn.' : 'Thành phần tính từ công thức.'],
+  };
 }
 
 /** Pha rắn của muối khan A hoặc B có trong bảng không. */

@@ -6,6 +6,8 @@ import { app } from '../ung-dung.js';
 import { bangTheoNhietDo, capNhatPhaRan, laHai, tenHe, vietNhietDo } from '../du-lieu/he.js';
 import { chuanGianDo } from '../du-lieu/gian-do.js';
 import { docGoi, dongGoi, timTrung } from '../du-lieu/sao-luu.js';
+import { chuyenHe } from '../du-lieu/chuyen-doi.js';
+import { hopChuyenDoi } from './hop-chuyen-doi.js';
 import { TEN_KIEU } from '../tinh/toa-do.js';
 
 const ngay = (iso) => {
@@ -60,7 +62,11 @@ async function nhapFile(tep, veLai) {
   });
   if (!dongY) return;
   const loc = (ngan) => goi[ngan].filter((x) => cach === 'file' || !trung[ngan].some((t) => t.id === x.id));
-  const heMoi = loc('he').map(capNhatPhaRan);
+  const heMoi = loc('he');
+  // File bản cũ: bảng 3 cấu tử chưa có bảng pha rắn. Dòng nghi là pha rắn thì hỏi; chọn "Để sau" thì lần mở app sau hỏi lại.
+  const hoi = heMoi.flatMap((x) => chuyenHe(x, app.bo()).hoi);
+  if (hoi.length) await hopChuyenDoi(hoi, app.bo());
+  heMoi.forEach(capNhatPhaRan);
   const coHe = new Set([...app.he, ...heMoi].map((x) => x.id));
   const gdMoi = loc('gianDo').filter((g) => coHe.has(g.heId)).map((g) => ({ ...chuanGianDo(g), id: g.id, ten: g.ten, taoLuc: g.taoLuc, suaLuc: g.suaLuc }));
   try {

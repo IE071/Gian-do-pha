@@ -186,6 +186,7 @@ export function kiemTraBang2(he, bang, bo) {
   const cua = kq.theoBang.get(bang.id) || { dong: [], loi: [], canhBao: [] };
   const khac = he.bang.flatMap((b, i) => (b !== bang && kq.theoBang.get(b.id)?.loi.length ? [`Bảng ${i + 1} còn ${kq.theoBang.get(b.id).loi.length} lỗi`] : []));
   const canhBao = [...cua.canhBao, ...kq.canhBao];
-  if (!String(bang.nguon ?? '').trim()) canhBao.push('Chưa ghi nguồn số liệu');
-  return { dong: cua.dong, loi: [...kq.loi, ...cua.loi, ...khac], canhBao, ran: kq.ran, M: kq.M, gd: kq.gd };
+  // Thiếu nguồn không phải số liệu sai nên chỉ nhắc, không tính là cảnh báo.
+  const nhac = String(bang.nguon ?? '').trim() ? [] : ['Chưa ghi nguồn số liệu'];
+  return { dong: cua.dong, loi: [...kq.loi, ...cua.loi, ...khac], canhBao, nhac, ran: kq.ran, M: kq.M, gd: kq.gd };
 }

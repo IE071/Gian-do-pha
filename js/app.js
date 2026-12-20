@@ -8,6 +8,7 @@ import { manSoLieu } from './man/so-lieu.js';
 import { manSuaHe } from './man/sua-he.js';
 import { manDaLuu } from './man/da-luu.js';
 import { manCongCu } from './man/cong-cu.js';
+import { hopChuyenDoi } from './man/hop-chuyen-doi.js';
 
 const THE = [['gian-do', 'Giản đồ', 'gianDo'], ['so-lieu', 'Số liệu', 'soLieu'], ['da-luu', 'Đã lưu', 'daLuu'], ['cong-cu', 'Công cụ', 'them']];
 const MAN = {
@@ -78,3 +79,14 @@ window.addEventListener('pagehide', luuNgay);
 document.addEventListener('visibilitychange', () => document.hidden && luuNgay());
 ve();
 chayOffline().catch((e) => console.warn('Không cài được phần chạy offline:', e));
+
+// Dữ liệu lưu ở cấu trúc cũ: chuyển sang hai bảng (điểm dung dịch, pha rắn); dòng nghi là pha rắn thì hỏi người dùng.
+(async () => {
+  const hoi = await app.chuyenCu();
+  if (!hoi.length) return;
+  const doi = await hopChuyenDoi(hoi, app.bo());
+  if (!doi) return;
+  for (const he of doi) await app.luuHe(he);
+  thongBao('Đã chuyển dữ liệu cũ sang bảng điểm dung dịch và bảng pha rắn');
+  ve();
+})().catch((e) => thongBao(`Chưa chuyển được dữ liệu cũ: ${e.message}`, { loi: true }));

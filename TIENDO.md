@@ -5,6 +5,7 @@
 2. **Giản đồ 2 cấu tử và đòn bẩy**: xong, người dùng đã duyệt.
 3. **Dạng bài tập**: bản đầu đã commit (ccdf39a). Người dùng thử xong, gửi yêu cầu bổ sung ngày 19/12/2026: làm lại theo bộ tên chung, đề bằng lời, lời giải 5 bước, kiểm tra chéo, thêm chế độ luyện. Kế hoạch 4 phần đã duyệt ("Duyệt, làm phần 1."); Phần 1 xong, chờ người dùng thử. Xem mục "Giai đoạn 3b" cuối file.
 4. **Chế độ học và luyện**, hướng dẫn GitHub Pages và cài điện thoại: chưa làm. Cần mô tả quy trình trên lớp trước.
+5. **Đợt 4 phần (yêu cầu 20/12/2026)**: Phần 1 xong, chờ người dùng thử. Phần 2–4 chưa làm, mỗi phần chờ người dùng đồng ý. Xem mục "Đợt 4 phần" cuối file. Dạng 24 cũ (so sánh phương án) và chế độ luyện của giai đoạn 3b tạm gác.
 
 Mỗi giai đoạn xong: chạy test, cập nhật CLAUDE.md và file này, commit, chỉ cách thử, dừng chờ.
 
@@ -103,7 +104,7 @@ Vẽ và màn hình
 Test: số giả có dạng eutecti đơn giản, hydrat không bền kèm độ tan giảm theo nhiệt độ, hydrat bền; đòn bẩy 2 và 3 pha ở cả hai chế độ làm tròn.
 
 ## Việc kế tiếp
-- Chờ người dùng thử Phần 2 của giai đoạn 3b. Sau đó làm Phần 3 (dạng 24, so sánh phương án), rồi Phần 4 (chế độ luyện).
+- Chờ người dùng thử Phần 1 của đợt 4 phần. Được đồng ý thì làm Phần 2 (kế hoạch ngắn trong plan mode trước).
 - Nhãn vùng quá hẹp nằm ngoài vùng, có dây dẫn; khi có đòn bẩy, nhãn có thể nằm trên đoạn đòn bẩy (chữ có viền trắng nên vẫn đọc được). Người dùng kéo nhãn được.
 
 ## Đang chờ người dùng (không bắt buộc)
@@ -210,3 +211,43 @@ Quyết định thêm ở phần 2
 - Bay hơi dừng trong tam giác ba pha: kiểm tra chéo thêm điều kiện "cả hệ ở A₄ có x % H₂O" vì có 4 ẩn mà chỉ 3 phương trình cân bằng.
 - Điểm trung gian hai chặng gọi M₁, không gọi K vì K đã dùng cho điểm gộp hai chất rắn trong đòn bẩy ba pha.
 - Tìm công thức: muối dưới 0,5 % trong tinh thể coi là không có; tỉ lệ mol chia cho số mol nhỏ nhất.
+
+## Đợt 4 phần (yêu cầu 20/12/2026, làm lần lượt)
+Quy tắc đợt: kế hoạch ngắn trong plan mode trước khi sửa. Mọi số trong test ghi rõ bộ nguyên tử khối (lớp học hay IUPAC); so với tài liệu thì ghi dung sai. Không tự thêm tính năng ngoài danh sách; chỗ mơ hồ hỏi một câu ngắn. Sau mỗi phần: chạy test, cập nhật file này, báo cáo tối đa 10 dòng, dừng chờ đồng ý. Xong cả 4 phần: cập nhật CLAUDE.md (mô hình hai bảng, quy tắc dựng giản đồ, điều kiện dừng, bộ giải sơ đồ công nghệ, bộ nguyên tử khối dùng trong test; thêm vào bản đồ file `du-lieu/chuyen-doi.js`, `man/bang-ran.js`, `man/hop-chuyen-doi.js`, `test/cau-truc.test.js`) và file này, gọn.
+
+### Phần 1 đã làm (chờ người dùng thử): bảng điểm dung dịch và bảng pha rắn
+- Bảng 3 cấu tử có thêm `ran: [{ pha, a, b, trangThai: 'ben' | 'thamChieu' }]` và `giaBen`. Pha ghi ở cột pha rắn của bảng điểm dung dịch tự có trong bảng pha rắn (không lưu); chỉ lưu dòng người dùng thêm hay sửa. % để trống thì tính từ công thức theo bộ đang chọn; ghi số thì dùng số đó, lệch công thức quá 0,5 % thì cảnh báo. Hệ 2 cấu tử không đổi.
+- Pha "chỉ tham chiếu": ô vuông mờ viền đứt, nhãn "(tham chiếu)", chạm vào có ghi chú; không dùng vẽ nhánh, tam giác, tính toán. Dòng điểm dung dịch cân bằng với pha này thì bỏ qua, có ghi lý do. Ô "Cho phép dùng pha giả bền" (riêng từng nhiệt độ) bật thì dùng như pha bền.
+- Nhánh, tam giác ba pha, vùng dựng như cũ (đã đúng quy tắc 1.3 khi bảng chỉ còn điểm dung dịch).
+- "Chưa ghi nguồn số liệu" thành dòng nhắc, không còn là cảnh báo (cả hệ 2 cấu tử).
+- Dán bảng hệ 3 cấu tử: cột "Pha rắn?" đánh dấu sẵn dòng có chữ "thành phần" hoặc dòng chỉ một hydrat/muối kép có số khớp công thức trong 1 %. Người dùng xem lại rồi mới đưa vào.
+- Chuyển dữ liệu cũ khi mở app và khi nhập file. Dòng khớp công thức trong 0,5 % (bộ đang chọn, lớp học hoặc IUPAC) thì đánh dấu sẵn. Dòng chỉ khớp trong 3 %, khớp pha khác pha ghi ở cột, hoặc không có nước thì hỏi, không đánh dấu. Trạng thái đề nghị: bền nếu pha có ở điểm dung dịch cùng nhiệt độ, không thì chỉ tham chiếu. "Để sau" thì lần mở sau hỏi lại. Bảng không có dòng đáng ngờ chỉ thêm bảng pha rắn rỗng.
+- File sao lưu phiên bản 3 (giữ `ran`, `giaBen`); file bản 1, 2 đi qua bước chuyển trên.
+- Test `test/cau-truc.test.js`, số liệu người dùng `THAT3_K2SO4_MGSO4` (25 °C sách, 50 °C) và `CU3_K2SO4_MGSO4_50` (bảng 50 °C cấu trúc cũ). Bảng 50 °C đúng: 0 cảnh báo, 3 nhánh, 2 tam giác, senit chỉ tham chiếu. 25 °C: như vậy ở cả hai bộ. % từ công thức, bộ IUPAC: leonit 47,52/32,83, senit 43,27/29,89, epsomit 48,83, MgSO₄·6H₂O 52,69 (số ghi tay ở bảng 50 °C lệch ≤ 0,05). Bộ lớp học: 47,54/32,79, 43,28/29,85, 48,78, 52,63. Bảng cũ chuyển đúng 3 dòng, không mất dữ liệu. Tổng 311 đạt.
+
+### Phần 2 (chưa làm): hiển thị pha và chất, đường phụ, đổi tên điểm, bỏ tam giác cân
+- Rê chuột hoặc chạm điểm hệ thì hiện ba khối: theo pha (khối lượng, % cả hệ); theo chất (K₂SO₄, MgSO₄, H₂O); bảng chéo pha × chất (tổng hàng khớp khối 1, tổng cột khớp khối 2, lệch quá dung sai thì báo; đổi g/kg/tấn). Vùng toàn rắn hiện tên các pha rắn và thành phần theo chất. Tên vùng: "vùng 1 pha (chưa bão hòa)", "vùng rắn + lỏng (K₂SO₄)", "vùng 3 pha (K₂SO₄ + senit + dung dịch P)", "vùng toàn rắn (K₂SO₄ + senit)".
+- App tự chia vùng toàn rắn thành tam giác theo bảng pha rắn từng nhiệt độ, nét đứt, có công tắc; pha tham chiếu không dùng để chia. 25 °C: K₂SO₄–senit–MgSO₄ và senit–epsomit–MgSO₄. Đỉnh MgSO₄ khan chỉ là đầu mút hình thức, ghi chú khi rê; nung epsomit đi dọc cạnh epsomit–MgSO₄. Hệ trong vùng toàn rắn: tìm tam giác chứa, tính từng pha bằng tọa độ trọng tâm, ghi rõ pha hình thức.
+- "Đường phụ" người dùng thêm/xóa/đổi tên, nối hai điểm bất kỳ, nét đứt, chọn màu, lưu cùng giản đồ.
+- Đổi tên mọi điểm (điểm dung dịch, pha rắn, đỉnh, điểm hệ, điểm trong bài) bằng bấm đúp hoặc mục "đổi tên". Có "tên theo sách" (a, P, E, b, A1, A2...) đặt hàng loạt và "về tên mặc định". Tên lưu cùng giản đồ, theo file xuất/nhập; lời giải, chú thích dùng tên hiện tại.
+- Bỏ tam giác "cân" khỏi giao diện, mã, test, tài liệu. Giản đồ đã lưu loại cân: chuyển sang vuông cân, báo một dòng.
+- Test: A4 = 42 % K₂SO₄, 10,5 % MgSO₄ ở 25 °C, 19,05 kg, trong tam giác K₂SO₄–senit–P: K₂SO₄ ≈ 5,93 kg, senit ≈ 2,01 kg, dung dịch P ≈ 11,11 kg; chất K₂SO₄ 8,00 kg (42,0 %), MgSO₄ 2,00 kg (10,5 %), H₂O ≈ 9,05 kg (47,5 %); bảng chéo khớp. Điểm vùng toàn rắn 25 °C có tên pha và thành phần chất. Nét đứt senit–MgSO₄ ở 25 °C bật/tắt được. Đổi tên, lưu, xuất, nhập: giữ tên. Mở giản đồ loại cân: thành vuông cân.
+
+### Phần 3 (chưa làm): điều kiện dừng thống nhất
+- Bay hơi, pha loãng: điểm chạy trên tia từ đỉnh H₂O qua điểm đầu. Thêm một muối: về đỉnh muối đó. Trộn: trên đoạn nối. Đổi nhiệt độ: điểm đứng yên, vùng đổi.
+- Phép biến đổi = thao tác × điều kiện dừng × cần tìm. Điều kiện dừng: (1) % của một cấu tử bằng … (một số là đủ); (2) chạm một nhánh bão hòa; (3) chạm một cạnh tam giác hay đường nối (vd tia cắt cạnh K₂SO₄–P: muối kép bắt đầu kết tinh); (4) tới một điểm đã đặt tên. Đã chọn đường thì app tự tìm giao điểm. Lượng nước từ bảo toàn một chất: m_cuối = m₀·x₀ / x_cuối.
+- "Bay hơi tới điểm cho trước": một % là đủ, hoặc chọn đường/cạnh, hoặc điểm đã đặt tên. Nhập hai % thì kiểm tra có trên tia không (tỉ lệ K:Mg như điểm đầu, dung sai khai báo được); không thì cảnh báo "điểm này không nằm trên tia bay hơi, bay hơi không thể tới đó" và gợi ý điểm gần nhất trên tia. Vẽ tia, cho bấm chọn điểm dừng trên tia. 2 cấu tử cùng cơ chế (một số, hoặc chạm đường bão hòa/điểm eutecti).
+- Giữ danh sách và thứ tự tên dạng bài; mỗi dạng là cấu hình sẵn (thao tác, điều kiện dừng, cần tìm); lời giải 5 bước và kiểm tra chéo như cũ.
+- Test 25 °C, A1 = 8 % K₂SO₄, 2 % MgSO₄, 100 kg. Bay hơi tới bão hòa K₂SO₄: A2 ≈ (10,83 ; 2,71), bay hơi ≈ 26,1 kg (còn ≈ 73,9 kg). Bay hơi tới khi muối kép bắt đầu kết tinh: ≈ (36,1 ; 9,0), bay hơi ≈ 77,9 kg. Bay hơi tới A4 chỉ nhập 42 % K₂SO₄: m_A4 = 8/0,42 = 19,05 kg, bay hơi 80,95 kg. Thêm 10,5 % MgSO₄: khớp, không cảnh báo. 42 % và 20 % MgSO₄: cảnh báo không nằm trên tia. Tên, thứ tự dạng 2 cấu tử không đổi; đề mẫu KNO₃, NaCl cũ vẫn đúng.
+
+### Phần 4 (chưa làm): giải sơ đồ công nghệ có hoàn lưu
+- Lỗi cần sửa: bài tách K₂SO₄ và MgSO₄ từ hỗn hợp 25 % K₂SO₄ – 75 % MgSO₄ báo "không làm được" ("Bảng 50 °C không có điểm bão hòa cùng lúc arcanit (K₂SO₄) và một muối chỉ chứa MgSO₄"), do khuôn "hai muối đơn". Hệ này có muối kép chen giữa ở cả hai nhiệt độ.
+- Bộ giải tổng quát. Thiết bị: hòa tan/hòa loãng, bay hơi, kết tinh/làm lạnh, lọc, rửa/sấy, nung, trộn/chia. Dòng: khối lượng, thành phần chất và pha. Mỗi thiết bị khai báo điểm đầu, thao tác, điều kiện dừng (Phần 3), pha rắn thu. Cân bằng khối lượng cả chu trình thành hệ phương trình, giải bằng khử Gauss hoặc lặp; báo hội tụ, số lần lặp, sai số từng chất. Ổn định khi K₂SO₄ ra = vào và MgSO₄ ra = vào. Chọn được chỗ bắt đầu giải và lượng nguyên liệu (mặc định 100 kg).
+- Dạng sản phẩm: ưu tiên MgSO₄ khan; chấp nhận epsomit, MgSO₄·6H₂O, có tùy chọn "nung/sấy về khan". Quy đổi theo khối lượng mol (ghi bộ nguyên tử khối); báo khối lượng hydrat, MgSO₄ khan tương đương, nước kết tinh, độ tinh khiết. Không tách được thì nêu lý do thật (vd vùng đó là muối kép).
+- Quy trình mẫu (phương án A): F = 100 kg (25 % K₂SO₄, 75 % MgSO₄ khan), bảng 50 °C và 25 °C như Phần 1.
+  1. F + E₂₅ hoàn lưu + P₅₀ hoàn lưu, bay hơi ở 50 °C tới N₁ (giao tia với cạnh leonit – điểm bất biến thích hợp); lọc nóng được leonit L và E₅₀.
+  2. E₅₀ + nước → Z (đủ loãng để không sinh senit), làm lạnh về 25 °C: epsomit + E₂₅ (hoàn lưu).
+  3. L + nước → N₃, ở 50 °C cho K₂SO₄ rắn + P₅₀ (hoàn lưu); sấy K₂SO₄.
+  4. Nung epsomit thành MgSO₄ khan.
+- Tọa độ tài liệu (% K₂SO₄ ; % MgSO₄, nguyên tử khối chính xác): W (0;0), K (100;0), M (0;100), F (25;75), S (43,27;29,89), L (47,52;32,83), Ep (0;48,83), Hx (0;52,69), A (10,75;0), B (0;27,0), P₂₅ (10,8;12,6), E₂₅ (4,0;26,3), C (14,2;0), D (0;33,2), P₅₀ (13,0;17,1), E₅₀ (4,4;32,1). Bộ lớp học epsomit 48,78 % nên kết quả lệch nhẹ.
+- Test (bộ IUPAC, dung sai 0,5 % tương đối): hội tụ, sai số mỗi chất < 1e-6 tương đối. Z ≈ (3,78 ; 27,56), m_Z ≈ 2756,12 kg; E₂₅ ≈ 2602,52 kg; epsomit ≈ 153,59 kg chứa đúng 75 kg MgSO₄; E₅₀ ≈ 2365,9 kg; nước pha loãng ≈ 390 kg; K₂SO₄ sản phẩm = 25 kg, có báo độ tinh khiết. Quy đổi epsomit ↔ khan khớp khối lượng mol. Thiếu thông số (vd nhiệt độ không có bảng) thì báo đúng lý do.

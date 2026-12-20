@@ -39,6 +39,14 @@ table.bang-nhap { border-collapse: collapse; width: 100%; table-layout: fixed; }
   .bang-nhap :is(td, th):not(.c-tt) { padding-left: 2px; padding-right: 2px; }
 }
 
+/* Bảng pha rắn của một nhiệt độ: 7 cột, màn hẹp thì cuộn ngang. */
+table.bang-nhap.bang-ran { min-width: 640px; }
+.bang-nhap.bang-ran .c-so { width: 15%; }
+.bang-nhap.bang-ran .c-trang { width: 150px; }
+.bang-nhap.bang-ran select { width: 100%; }
+.bang-nhap.bang-ran td { vertical-align: middle; }
+.bang-nhap.bang-ran td.nuoc { padding-top: 3px; }
+
 /* Bảng nguyên tử khối */
 .luoi-nt { display: grid; grid-template-columns: repeat(auto-fill, minmax(124px, 1fr)); gap: 8px 14px; }
 .nt { display: grid; grid-template-columns: 34px minmax(0, 1fr); align-items: center; gap: 6px; }

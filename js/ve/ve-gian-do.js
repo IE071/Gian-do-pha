@@ -3,9 +3,9 @@ import { s } from '../giao-dien/dom.js';
 import { sangXY, toaDoDinh } from '../tinh/toa-do.js';
 import { catDaGiac, choRongNhat, dienTich } from '../tinh/hinh-hoc.js';
 import { nhietDo, tenE, tenVung } from '../tinh/mo-ta.js';
-import { dsDinh, dsRanTrong, taoDoi, tpCua } from './canh.js';
+import { dsDinh, dsRanTrong, dsThamChieu, taoDoi, tpCua } from './canh.js';
 import { veLuoi } from './luoi.js';
-import { datNhan, duongDi, gomNhan, MUC, NHAN, nhat, toMau, veDonBay, veDuong, veM, veSoc, veTron, veVuong } from './nen-ve.js';
+import { datNhan, duongDi, gomNhan, MUC, NHAN, nhat, toMau, veDonBay, veDuong, veM, veSoc, veTron, veVuong, veVuongMo } from './nen-ve.js';
 
 const DUT = { 'stroke-dasharray': '8 5' };
 
@@ -69,6 +69,11 @@ export function veGianDo({ tg, kn, khung, lop, chat, tranh = [] }, { luoi = true
   };
   const ranTrong = dsRanTrong(lop, chat);
   for (const { r } of ranTrong) vuong(doi(r), r.mau);
+  const thamChieu = dsThamChieu(lop);
+  for (const { r } of thamChieu) {
+    diem.push(veVuongMo(doi(r), r.mau));
+    cham.push({ ...doi(r), r: 7 });
+  }
   const cacDinh = dsDinh(tg, kn, lop, chat);
   for (const d of cacDinh) {
     if (d.k === 'W') {
@@ -123,6 +128,7 @@ export function veGianDo({ tg, kn, khung, lop, chat, tranh = [] }, { luoi = true
       }
     });
     for (const { khoa, r } of ranTrong) if (trongKhung(doi(r))) them(`ran-${khoa}`, r.kyHieu, doi(r), { uuTien: 80 });
+    for (const { khoa, r } of thamChieu) if (trongKhung(doi(r))) them(`tc-${khoa}`, `${r.kyHieu} (tham chiếu)`, doi(r), { co: coChu - 2, uuTien: 60 });
     for (const v of chinh?.dn.vung || []) {
       const khoa = `vung-${v.khoa}`;
       const chu = tenVung(chinh, v);

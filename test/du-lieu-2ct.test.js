@@ -108,7 +108,9 @@ nhom('2 cấu tử: báo lỗi số liệu', () => {
     coCanhBao(sua(GIA2_KHAN, (d) => { d.splice(0, 2); d[0].pha = 'KNO3'; }), /chưa có đường nước đá/);
     coCanhBao(sua(GIA2_KHAN, (d) => { d.shift(); }), /Thiếu dòng nước nguyên chất/);
     coCanhBao(sua(GIA2_BEN, (d) => { d[3].a = '50'; }), /Thiếu điểm nóng chảy của CaCl₂·6H₂O, là dòng có đúng 50,68 % CaCl₂/);
-    coCanhBao(sua(GIA2_KHAN, (d, h) => { h.bang[0].nguon = ''; }), /Chưa ghi nguồn/);
+    // Thiếu nguồn không phải số liệu sai: chỉ nhắc, không tính là cảnh báo.
+    const r = sua(GIA2_KHAN, (d, h) => { h.bang[0].nguon = ''; });
+    dung(r.gd && r.nhac.some((l) => /Chưa ghi nguồn/.test(l)) && !r.canhBao.some((l) => /nguồn/.test(l)), [...r.canhBao, ...r.nhac].join(' | '));
   });
   test('số vọt ra ngoài hai dòng bên cạnh', () => {
     coCanhBao(sua(GIA2_KHAN, (d) => { d[4].a = '15'; }), /Dòng 5: độ tan vọt hẳn/);

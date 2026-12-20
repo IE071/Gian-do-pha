@@ -68,7 +68,8 @@ export function dungLop2(he, bo) {
 
 /**
  * Dựng dữ liệu vẽ cho giản đồ g của hệ 3 cấu tử he.
- * { chat, lop: [{ dn, ran, nhietDo, nguon, canhBao, bo }], loi: [{ nhietDo, loi }] }. Bảng còn lỗi thì không có trong lop; bo là bộ nguyên tử khối đã dùng.
+ * { chat, lop: [{ dn, ran, thamChieu, nhietDo, nguon, canhBao, bo }], loi: [{ nhietDo, loi }] }. Bảng còn lỗi thì không có trong lop; bo là bộ nguyên tử khối đã dùng.
+ * thamChieu: các pha "chỉ tham chiếu" của bảng, chỉ vẽ mờ, không dùng để tính.
  */
 export function dungLop(he, g, bo) {
   const mau = (ct) => {
@@ -91,7 +92,7 @@ export function dungLop(he, g, bo) {
   for (const b of [b1, b2]) {
     if (!b) continue;
     const kq = kiemTraBang(he, b, bo);
-    if (kq.dangNhiet) lop.push({ dn: kq.dangNhiet, ran: kq.ran, nhietDo: kq.nhietDo, nguon: b.nguon, bangId: b.id, canhBao: kq.canhBao, bo });
+    if (kq.dangNhiet) lop.push({ dn: kq.dangNhiet, ran: kq.ran, thamChieu: kq.thamChieu, nhietDo: kq.nhietDo, nguon: b.nguon, bangId: b.id, canhBao: kq.canhBao, bo });
     else loi.push({ bangId: b.id, nhietDo: b.nhietDo, loi: kq.loi });
   }
   return { chat, lop, loi, bang: [b1 || null, b2 || null] };
