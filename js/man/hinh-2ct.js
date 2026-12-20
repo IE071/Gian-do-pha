@@ -64,6 +64,7 @@ export function taoHinh2({ he, g }) {
         moc: [...(M ? [{ T: M.T, chu: vietNguyen(g.M.t) }] : []), ...mocT], mocA: mocA.map((a) => ({ a: a.so(), chu: vietSo(a, n()) })) });
     },
     viTri: (tp) => ({ a: tp.A.so(), T: Number(g.M.t) }),
+    manHinh: (kn, { a, t }) => kn.toi(sangHinh(tr, { a, T: t })),
     tim: (q, kn, camUng) => (du.lop && tr ? timDoiTuong2(q, { tr, kn, lop: du.lop, chat: du.chat, camUng }) : null),
     tamLuu(kn) {
       if (!kn.tam || !tr) return kn.tam;

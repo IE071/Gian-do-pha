@@ -10,6 +10,18 @@ const cheo = (u, v) => u.A.nhan(v.B).tru(u.B.nhan(v.A));
 const toi = (p, q) => ({ A: q.A.tru(p.A), B: q.B.tru(p.B) });
 const tai = (P0, d, s) => tp3(P0.A.cong(d.A.nhan(s)), P0.B.cong(d.B.nhan(s)));
 
+/** Chỗ đoạn P0→Q cắt đoạn UV, tính đúng: s trong (0, 1] (0 ở P0, 1 ở Q), null nếu không cắt hoặc hai đoạn song song. */
+export function catDoanThang(P0, Q, U, V) {
+  const d = toi(P0, Q);
+  const e = toi(U, V);
+  const D = cheo(d, e);
+  if (D.laKhong()) return null;
+  const w = toi(P0, U);
+  const s = cheo(w, e).chia(D);
+  const r = cheo(w, d).chia(D);
+  return s.soVoi(0) <= 0 || s.soVoi(1) > 0 || r.soVoi(0) < 0 || r.soVoi(1) > 0 ? null : s;
+}
+
 /**
  * Đi từ P0 tới Q (thành phần { A, B, W }). Trả về { khuc: [{ tu, den, th, k }], doi: [{ s, tp, canh, truoc, sau }] }:
  * s từ 0 (ở P0) tới 1 (ở Q); th là trạng thái giữa khúc (phaTai3), k là khóa vùng; canh là cạnh đa giác bị cắt [U, V].

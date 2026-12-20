@@ -282,18 +282,22 @@ export const trangThaiDiem2 = (c, de) => moTaDiem(ht2(c, de.t), { m: de.m, M0: t
 export const bayHoiBaoHoa = (c, de) => giu(c, de, { tac: 'bay-hoi', dung: 'bao-hoa',
   diemDe: de.tenDe || de.aDe != null ? { ky: de.tenDe || 'P', tp: de.aDe != null ? tpA(de.aDe) : null } : null });
 /** Bay hơi tới điểm đề cho (cùng nhiệt độ, chỉ cần % muối). */
-export const bayHoiDiem = (c, de) => giu(c, de, { tac: 'bay-hoi', dung: 'diem', dk: { ky: de.tenP || KY_CUOI, tp: tpA(de.aP) } });
+const dkDung = (de) => ({ ky: de.tenP || KY_CUOI, cach: 'so', so: { A: de.aP } });
+export const bayHoiDiem = (c, de) => (de.cachDung === 'duong' ? giu(c, de, { tac: 'bay-hoi', dung: 'bao-hoa' })
+  : giu(c, de, { tac: 'bay-hoi', dung: 'diem', dk: dkDung(de) }));
 export const bayHoiDen = (c, de) => giu(c, de, { tac: 'bay-hoi', dung: 'phan-tram', dk: { k: 'A', x: de.x } });
 export const bayHoiCan = (c, de) => giu(c, de, { tac: 'bay-hoi', dung: 'can' });
 export const phaLoangTanHet = (c, de) => giu(c, de, { tac: 'them-nuoc', dung: 'tan-het' });
-export const phaLoangDen = (c, de) => giu(c, de, { tac: 'them-nuoc', dung: 'phan-tram', dk: { k: 'A', x: de.x } });
+export const phaLoangDen = (c, de) => (de.cachDung === 'duong' ? giu(c, de, { tac: 'them-nuoc', dung: 'tan-het' })
+  : giu(c, de, { tac: 'them-nuoc', dung: 'phan-tram', dk: { k: 'A', x: de.x } }));
 
 /** Thêm một chất rắn chứa muối vào dung dịch tới khi vừa bão hòa. */
 export function themMuoi(c, de) {
   const X = chatRan2(c.lop).find((d) => d.khoa === de.ran);
   if (!X) return sai('Chưa chọn chất rắn đem thêm vào.');
   if (X.x.soVoi(de.a) <= 0) return sai(`${X.ten} chỉ có ${c.so.viet(X.x)} % ${c.muoi}, không đặc hơn hệ đang có (${c.so.gon(de.a)} %), thêm vào chỉ làm hệ loãng đi.`);
-  return giu(c, de, { tac: 'them-muoi', X: { tp: tpA(X.x), goi: X.goi, khoa: X.khoa }, dung: 'bao-hoa' });
+  const rieng = { tac: 'them-muoi', X: { tp: tpA(X.x), goi: X.goi, khoa: X.khoa } };
+  return giu(c, de, de.cachDung === 'so' ? { ...rieng, dung: 'diem', dk: dkDung(de) } : { ...rieng, dung: 'bao-hoa' });
 }
 
 /** Thêm một chất rắn để thu nhiều nhất một chất rắn (vd thêm muối khan để thu nhiều muối ngậm nước nhất). */

@@ -2,6 +2,8 @@
 // muối kép gặp nước, trộn. Phần giải chung ở bai-giu-nhiet.js; ở đây là bộ hàm ht3 riêng cho tam giác.
 // Dạng cần hai nhiệt độ ở bai-3ct-hai.js. Điểm vẽ ghi bằng thành phần tp = { A, B, W }.
 import { PhanSo } from './phan-so.js';
+import { lamTron } from './lam-tron.js';
+import { khoaDiemSo, khoaDinhDiem, khoaRan } from './ten-diem.js';
 import { giaiDonBay, giaoDuong } from './don-bay.js';
 import { phaDonBay3 } from './pha-don-bay.js';
 import { hienCongThuc } from './cong-thuc.js';
@@ -328,12 +330,65 @@ export const trangThai3 = (c, de) => moTaDiem(ht3(c), { m: de.m, M0: tp3(de.a, d
 export const bayHoiBaoHoa3 = (c, de) => giuDe3(c, de, { tac: 'bay-hoi', dung: 'bao-hoa' });
 export const bayHoiDen3 = (c, de) => giu3(c, de, { tac: 'bay-hoi', dung: 'phan-tram', dk: denPhanTram(de) });
 export const bayHoiMuoiHai3 = (c, de) => giuDe3(c, de, { tac: 'bay-hoi', dung: 'muoi-hai' });
+// ---- Điểm dừng cho bằng %, bằng một đường hay một điểm có tên
+
+const so6 = (x) => PhanSo.tao(lamTron(x, 6));
+/** Các đường chọn được để làm điều kiện dừng: [{ khoa, ten, doan: [[tp, tp]] }]. */
+export function dsDuong3(c) {
+  const { dn, ran } = c;
+  const tpVe = (v) => v.tp || tp3(so6(Number(v.a)), so6(Number(v.b)));
+  const A = hienCongThuc(c.du.chat.A.congThuc);
+  const B = hienCongThuc(c.du.chat.B.congThuc);
+  const nhanh = [...new Set(dn.nhanh.map((n) => n.pha))].map((pha) => ({ khoa: `nhanh:${pha}`, ten: `nhánh bão hòa ${pha === KHOA_NUOC ? 'nước đá' : c.goi(pha)}`,
+    doan: dn.nhanh.filter((n) => n.pha === pha).flatMap((n) => n.diem.slice(1).map((q, i) => [tpVe(n.diem[i]), tpVe(q)])) }));
+  const noi = dn.haiPha.flatMap((e) => e.pha.filter((k) => k !== KHOA_NUOC && ran.has(k)).map((k) => ({
+    khoa: `noi:${e.a},${e.b},${k}`, ten: `đường nối ${tenE(dn, e)} – ${c.goi(k)}`, doan: [[tpVe(e), ran.get(k).tp]] })));
+  const [W, SA, SB] = [tp3(KHONG, KHONG), tp3(TRAM, KHONG), tp3(KHONG, TRAM)];
+  const canh = [['canh:AB', `cạnh ${A} – ${B}`, SA, SB], ['canh:WA', `cạnh H₂O – ${A}`, W, SA], ['canh:WB', `cạnh H₂O – ${B}`, W, SB]]
+    .map(([khoa, ten, p, q]) => ({ khoa, ten, doan: [[p, q]] }));
+  const chia = (dn.ranKho?.chia || []).map(([p, q], i) => ({ khoa: `chia:${i}`, ten: `đường chia vùng rắn ${i + 1}`, doan: [[tpVe(p), tpVe(q)]] }));
+  const phu = (c.duongPhu || []).map((d, i) => ({ khoa: `phu:${i}`, ten: d.ten ? `đường phụ "${d.ten}"` : `đường phụ ${i + 1}`,
+    doan: [[tp3(so6(d.tu.a), so6(d.tu.b)), tp3(so6(d.den.a), so6(d.den.b))]] }));
+  return [...nhanh, ...noi, ...canh, ...chia, ...phu];
+}
+/** Các điểm chọn được theo tên: đỉnh, pha rắn, điểm số liệu. */
+export function dsDiem3(c) {
+  const ten = c.tenDiem || {};
+  const A = hienCongThuc(c.du.chat.A.congThuc);
+  const B = hienCongThuc(c.du.chat.B.congThuc);
+  const dinh = [['W', 'đỉnh H₂O', KHONG, KHONG], ['A', `đỉnh ${A}`, TRAM, KHONG], ['B', `đỉnh ${B}`, KHONG, TRAM]]
+    .map(([k, chu, a, b]) => ({ khoa: khoaDinhDiem(k), ten: ten[khoaDinhDiem(k)] || chu, tp: tp3(a, b) }));
+  const rans = [...c.ran].filter(([k]) => k !== KHOA_NUOC).map(([k, r]) => ({ khoa: khoaRan(k), ten: ten[khoaRan(k)] || c.goi(k), tp: r.tp }));
+  const diem = c.dn.diem.map((d) => ({ khoa: khoaDiemSo(d), tp: tp3(so6(Number(d.a)), so6(Number(d.b))),
+    ten: ten[khoaDiemSo(d)] || (d.pha.length === 2 ? `điểm ${tenE(c.dn, d)}` : `điểm số liệu (${d.a} ; ${d.b})`) }));
+  return [...diem, ...rans, ...dinh];
+}
+
+/** Phần dk của giuNhiet ứng với các ô người dùng nhập, hoặc { loi }. */
+function dkDung3(c, de) {
+  const chung = { ky: de.tenP || KY_CUOI, dungSai: de.dungSai };
+  if (de.cachDung === 'duong') {
+    const duong = dsDuong3(c).find((d) => d.khoa === de.duong);
+    return duong ? { ...chung, cach: 'duong', duong } : { loi: 'Chưa chọn đường cần chạm.' };
+  }
+  if (de.cachDung === 'diem') {
+    const d = dsDiem3(c).find((x) => x.khoa === de.diemTen);
+    return d ? { ...chung, cach: 'diem', tp: d.tp } : { loi: 'Chưa chọn điểm cần tới.' };
+  }
+  return { ...chung, cach: 'so', so: { A: de.aP, B: de.bP, W: de.wP } };
+}
+function toiDiem3(c, de, rieng) {
+  const dk = dkDung3(c, de);
+  return dk.loi ? sai(dk.loi) : giu3(c, de, { ...rieng, dung: 'diem', dk });
+}
+
 /** Bay hơi tới điểm đề cho: kiểm tra điểm có nằm trên đường bay hơi, gần chỗ đổi pha thì lấy đúng chỗ đó. */
-export const bayHoiDiem3 = (c, de) => giu3(c, de, { tac: 'bay-hoi', dung: 'diem', dk: { ky: de.tenP || KY_CUOI, tp: tp3(de.aP, de.bP) } });
+export const bayHoiDiem3 = (c, de) => toiDiem3(c, de, { tac: 'bay-hoi' });
 export const bayHoiCan3 = (c, de) => giu3(c, de, { tac: 'bay-hoi', dung: 'can' });
 export const bayHoiSach3 = (c, de) => giu3(c, de, { tac: 'bay-hoi', dung: 'sach' });
 export const themNuocTanHet3 = (c, de) => giu3(c, de, { tac: 'them-nuoc', dung: 'tan-het' });
-export const themNuocDen3 = (c, de) => giu3(c, de, { tac: 'them-nuoc', dung: 'phan-tram', dk: denPhanTram(de) });
+export const themNuocDen3 = (c, de) => (de.cachDung === 'duong' || de.cachDung === 'diem' ? toiDiem3(c, de, { tac: 'them-nuoc' })
+  : giu3(c, de, { tac: 'them-nuoc', dung: 'phan-tram', dk: denPhanTram(de) }));
 export function themNuocGiuMot3(c, de) {
   if (!c.ran.has(de.ran)) return sai('Chưa chọn muối cần giữ lại.');
   return giu3(c, de, { tac: 'them-nuoc', dung: 'tan-mot', dk: { giu: de.ran } });
@@ -343,7 +398,8 @@ export function themNuocGiuMot3(c, de) {
 export function themMuoi3(c, de) {
   const X = chatRan3(c).find((d) => d.khoa === de.ran);
   if (!X) return sai('Chưa chọn chất rắn đem thêm vào.');
-  return giu3(c, de, { tac: 'them-muoi', X: { tp: X.tp, goi: X.goi, khoa: X.khoa }, dung: 'bao-hoa' });
+  const rieng = { tac: 'them-muoi', X: { tp: X.tp, goi: X.goi, khoa: X.khoa } };
+  return de.cachDung && de.cachDung !== 'bao-hoa' ? toiDiem3(c, de, rieng) : giu3(c, de, { ...rieng, dung: 'bao-hoa' });
 }
 
 const chatThem3 = (c, khoa) => {

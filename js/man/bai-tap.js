@@ -7,7 +7,8 @@ import { vietGon } from '../tinh/don-bay.js';
 import { KHOI_LUONG } from '../tinh/don-vi.js';
 import { docSo, vietNguyen } from '../tinh/lam-tron.js';
 import { PhanSo } from '../tinh/phan-so.js';
-import { DUNG, NHOM, O, THAO_TAC, TIM, boiCanh, danhMuc, doiBo, ghep, luaChonO, lyDoKhong, oCua, tenDiem, timDang } from '../tinh/dang-bai.js';
+import { DUNG, NHOM, O, THAO_TAC, TIM, boiCanh, chatRan2, danhMuc, doiBo, ghep, luaChonO, lyDoKhong, oCua, tenDiem, timDang } from '../tinh/dang-bai.js';
+import { chatRan3 } from '../tinh/bai-3ct.js';
 import { bangBuoc, bangKetQua, dsBuoc, hinhDonBay } from './loi-giai.js';
 
 const tenDv = (bai) => KHOI_LUONG[bai?.dv]?.ten || 'g';
@@ -45,14 +46,14 @@ export function chonDang(bai, id, g, laHai) {
 const choTrong = (d, k) => !!O[k].tuy || !!d.tuy?.includes(k);
 
 /** Đọc ô nhập rồi giải. Trả về { kq } (kết quả của dạng bài) hoặc { loi: [câu] } khi ô nhập chưa đúng. */
-export function giaiBai({ du, laHai }, bai, { n, cach }) {
+export function giaiBai({ du, laHai }, bai, { n, cach, tenDiem: tenDat, duongPhu }) {
   const d = bai?.dang ? timDang(laHai, bai.dang) : null;
   if (!d) return { loi: ['Chưa chọn dạng bài.'] };
   if (!d.lam) return { loi: lyDoKhong(laHai, d) };
   const dv = tenDv(bai);
   const de = { tim: d.tim.includes(bai.tim) ? bai.tim : d.tim[0] };
   const loi = [];
-  const c = boiCanh(du, laHai, { n, cach, dv }, Number(bai.de?.lop) || 0);
+  const c = boiCanh(du, laHai, { n, cach, dv, tenDiem: tenDat, duongPhu }, Number(bai.de?.lop) || 0);
   for (const k of oCua(d, bai.de)) {
     const o = O[k];
     const chu = String(bai.de?.[k] ?? '').trim();
@@ -136,6 +137,48 @@ function chonTen(laHai, d, khiChon) {
       .map((x) => h('option', { value: x.id, selected: d?.id === x.id, disabled: !x.lam }, `${x.so}. ${x.ten}${ghi(x)}`)))));
 }
 
+/** Ba dạng có điều kiện dừng chọn được, thì vẽ tia đi từ hệ đầu và cho bấm lên tia. */
+const DANG_TIA = { 'bay-hoi-diem': 'bay-hoi', 'them-nuoc-phan-tram': 'them-nuoc', 'them-muoi-bao-hoa': 'them-muoi' };
+
+/** Tia của bài đang chọn: { tac, dau, cuoi } theo % (hệ 2 cấu tử kèm nhiệt độ t), null nếu không vẽ được. */
+export function tiaCua(du, laHai, bai) {
+  const tac = DANG_TIA[bai?.dang];
+  if (!tac) return null;
+  const so = (k) => {
+    const d = docSo(String(bai.de?.[k] ?? ''));
+    return d.giaTri === undefined ? null : Number(d.giaTri);
+  };
+  const lop = Number(bai.de?.lop) || 0;
+  const [a, b, t] = [so('a'), laHai ? 0 : so('b'), laHai ? so('t') : null];
+  if (a == null || b == null || (laHai && t == null) || a < 0 || b < 0 || a + b > 100) return null;
+  let cuoi = null;
+  if (tac === 'them-nuoc') cuoi = { a: 0, b: 0 };
+  else if (tac === 'bay-hoi') cuoi = laHai ? { a: 100, b: 0 } : a + b > 0 ? { a: (a * 100) / (a + b), b: (b * 100) / (a + b) } : null;
+  else {
+    const c = boiCanh(du, laHai, { n: 2, cach: 'hien', dv: 'g' }, lop);
+    const X = luaChonO(timDang(laHai, bai.dang), 'ran', c).length
+      ? (laHai ? chatRan2(c.lop) : chatRan3(c)).find((x) => x.khoa === bai.de.ran) : null;
+    if (X) cuoi = laHai ? { a: X.x.so(), b: 0 } : { a: X.tp.A.so(), b: X.tp.B.so() };
+  }
+  if (!cuoi || Math.hypot(cuoi.a - a, cuoi.b - b) < 1e-9) return null;
+  return { tac, lop, dau: { a, b, t }, cuoi: { ...cuoi, t } };
+}
+
+/** Bấm lên tia ở phần s (0 đến 1) tính từ hệ đầu: điền % tại chỗ đó vào bài. Trả về bài mới. */
+export function chonTrenTia(bai, tia, s, laHai) {
+  const tai = (k) => tia.dau[k] + s * (tia.cuoi[k] - tia.dau[k]);
+  const pt = { a: tai('a'), b: tai('b') };
+  pt.w = 100 - pt.a - pt.b;
+  // Đo theo chất thay đổi nhiều nhất dọc tia để số 2 chữ số vẫn xác định điểm đủ chính xác.
+  const doi = { a: Math.abs(tia.cuoi.a - tia.dau.a), b: Math.abs(tia.cuoi.b - tia.dau.b), w: Math.abs(tia.cuoi.a + tia.cuoi.b - tia.dau.a - tia.dau.b) };
+  const k = laHai ? 'a' : ['w', 'a', 'b'].reduce((u, v) => (doi[v] > doi[u] + 1e-9 ? v : u));
+  const x = vietNguyen(String(Math.round(pt[k] * 100) / 100));
+  const de = { ...bai.de };
+  if (bai.dang === 'them-nuoc-phan-tram') Object.assign(de, { cachDung: 'pt', k: k === 'w' ? 'W' : k.toUpperCase(), x });
+  else Object.assign(de, { cachDung: 'so', aP: '', bP: '', wP: '', [`${k}P`]: x });
+  return { ...bai, dung: bai.dang === 'them-nuoc-phan-tram' ? 'phan-tram' : 'diem', de, mo: true };
+}
+
 /**
  * Khối bài tập. bai: trạng thái lưu trong phiên { dang, tac, dung, tim, de: { ô: chuỗi }, dv, mo (đang hiện lời giải) } hoặc null.
  * ketQua: kết quả giaiBai đang hiện. khiNhap(): vừa gõ vào ô (chỉ cần lưu); khiDoi(baiMoi, giaiNgay): đổi dạng, đơn vị, nhiệt độ hoặc bấm Giải.
@@ -146,7 +189,13 @@ export function khoiBaiTap({ du, laHai, g, bai, ketQua, chonDB, n, cach, mo, khi
   const doiBa = (k, v) => {
     const moi = doiBo(laHai, bo, k, v);
     const { muc } = ghep(laHai, moi.tac, moi.dung, moi.tim);
-    khiDoi(muc ? { ...chonDang(bai, muc.id, g, laHai), ...moi } : { de: {}, dv: 'g', ...bai, dang: null, ...moi, mo: false }, false);
+    const chon = muc && chonDang(bai, muc.id, g, laHai);
+    // Ba dạng có "Cách cho điểm dừng": chọn theo điều kiện dừng ở ba ô thao tác.
+    if (chon && ['bay-hoi-diem', 'them-nuoc-phan-tram', 'them-muoi-bao-hoa'].includes(muc.id)) {
+      const toi = muc.id === 'them-nuoc-phan-tram' ? (laHai ? 'duong' : 'diem') : 'so';
+      chon.de.cachDung = moi.dung === 'phan-tram' ? 'pt' : moi.dung === 'bao-hoa' ? 'bao-hoa' : toi;
+    }
+    khiDoi(muc ? { ...chon, ...moi } : { de: {}, dv: 'g', ...bai, dang: null, ...moi, mo: false }, false);
   };
   const khong = danhMuc(laHai).filter((x) => !x.lam);
   const dau = [
@@ -168,7 +217,7 @@ export function khoiBaiTap({ du, laHai, g, bai, ketQua, chonDB, n, cach, mo, khi
   }
   const dv = tenDv(bai);
   const lop = Number(bai.de.lop) || 0;
-  const c = boiCanh(du, laHai, { n, cach, dv }, lop);
+  const c = boiCanh(du, laHai, { n, cach, dv, tenDiem: g.tenDiem, duongPhu: g.duongPhu }, lop);
   const doi = (k, v, veLai = false) => {
     bai.de[k] = v;
     if (veLai) khiDoi(bai, false);

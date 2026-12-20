@@ -4,6 +4,7 @@
 // Kết quả: { de, ketQua, buoc (5 bước), kiemCheo, dienBien, hinh, donBay } hoặc { de, khongDuoc: [lý do] }.
 import { PhanSo } from './phan-so.js';
 import { KHOA_NUOC } from './vung.js';
+import { catDoanThang } from './duong-3ct.js';
 import { kiemCheo } from './kiem-cheo.js';
 import { chiSo, coLong, hoaDau, kyM, ranCuaTh, soMuoi } from './bai-chung.js';
 import { cauPha, gop, goiPha, luongDau, namBuoc, phanDonBay, vietCacPha } from './nam-buoc.js';
@@ -45,14 +46,66 @@ function cauHoi(ht, de, X) {
     'muoi-hai': `chất rắn thứ hai bắt đầu kết tinh${oDiem}`, can: 'cạn (hết dung dịch)', 'tan-het': 'tinh thể vừa tan hết',
     diem: dk.tp ? `điểm hệ tới điểm ${dk.ky} (${ht.tpChu(dk.tp, true)})` : '',
   }[dung];
+  const toiDau = dk.hoi || toi;
   const viec = tac === 'them-muoi' ? `thêm ${X.goi} ở ${T}` : `${VIEC[tac]} ở ${T}`;
   if (dung === 'nhieu-nhat') return `${dau} Thêm ${X.goi} ở ${T} để thu được nhiều ${c.goi(dk.thu)} nhất. Tính lượng ${X.goi} cần thêm, lượng ${c.goi(dk.thu)} thu được, và cho biết khi đó hệ gồm những gì.`;
   if (de.muoiHoa) return `${dau} Thêm ${X.goi} ở ${T} để muối kia kết tinh ra (muối hóa), tới khi chất rắn thứ hai bắt đầu kết tinh. Tính lượng ${X.goi} cần thêm, lượng muối kết tinh được, và cho biết khi đó hệ gồm những gì.`;
   if (dung === 'sach') return `${dau} Bay hơi nước đẳng nhiệt ở ${T} để thu được nhiều nhất một muối sạch (chưa lẫn muối kia). Tính lượng nước bay hơi nhiều nhất và lượng muối sạch thu được.`;
   if (dung === 'tan-mot') return `${dau} Thêm nước ở ${T} để hòa tan hết muối kia, chỉ giữ lại ${c.goi(dk.giu)} rắn. Tính lượng nước vừa đủ và lượng ${c.goi(dk.giu)} giữ lại được.`;
-  if (tim === 'pha') return `${dau} ${hoaDau(viec)} tới khi ${toi}. Khi đó hệ gồm những pha nào, mỗi pha bao nhiêu ${dv}?`;
+  if (tim === 'pha') return `${dau} ${hoaDau(viec)} tới khi ${toiDau}. Khi đó hệ gồm những pha nào, mỗi pha bao nhiêu ${dv}?`;
   const hoi = tac === 'bay-hoi' ? `Tính lượng nước cần bay hơi đẳng nhiệt ở ${T}` : tac === 'them-nuoc' ? `Tính lượng nước cần thêm vào ở ${T}` : `Tính lượng ${X.goi} cần thêm vào ở ${T}`;
-  return `${dau} ${hoi} để ${toi}, và cho biết khi đó hệ gồm những gì.`;
+  return `${dau} ${hoi} để ${toiDau}, và cho biết khi đó hệ gồm những gì.`;
+}
+
+/** Điểm trên đoạn M0→Q cách s phần đoạn. */
+const trenDoan = (M0, Q, s) => Object.fromEntries(K3.map((j) => [j, M0[j].cong(s.nhan(Q[j].tru(M0[j])))]));
+/** Hình chiếu của P lên đoạn M0→Q, tính theo cả ba % (tức là khoảng cách trên tam giác đều). */
+export function diemGanNhat(M0, Q, P) {
+  const tich = (u, v) => K3.reduce((t, j) => t.cong(u[j].nhan(v[j])), KHONG);
+  const d = Object.fromEntries(K3.map((j) => [j, Q[j].tru(M0[j])]));
+  const w = Object.fromEntries(K3.map((j) => [j, P[j].tru(M0[j])]));
+  let s = tich(w, d).chia(tich(d, d));
+  if (s.soVoi(0) < 0) s = KHONG;
+  if (s.soVoi(1) > 0) s = PhanSo.tao(1);
+  return trenDoan(M0, Q, s);
+}
+
+/**
+ * Tìm điểm dừng trên đường đi từ M0 tới Q. dk = { cach: 'so', so: { A?, B?, W? } } (một số % là đủ) hoặc
+ * { cach: 'duong', duong: { ten, doan: [[U, V]] } } (chạm một đường) hoặc { cach: 'diem', tp } (tới một điểm).
+ * Trả về { tp, hoi (câu trong đề), vi, ghiTim } hoặc { loi }.
+ */
+function diemDung(ht, M0, Q, tenTia, dk) {
+  const { so } = ht.c;
+  const kyP = dk.ky || 'P';
+  if (dk.cach === 'duong') {
+    const s = dk.duong.doan.map(([U, V]) => catDoanThang(M0, Q, U, V)).filter(Boolean).sort((p, q) => p.soVoi(q))[0];
+    const hoi = `điểm hệ chạm ${dk.duong.ten}`;
+    if (!s) return { hoi, loi: `${hoaDau(tenTia)} từ hệ đầu không cắt ${dk.duong.ten} (hoặc chỉ đi dọc theo nó), nên không tới được.` };
+    const P = trenDoan(M0, Q, s);
+    const tp = { A: so.lam(P.A), B: so.lam(P.B), W: PhanSo.TRAM.tru(so.lam(P.A)).tru(so.lam(P.B)) };
+    return { tp, hoi, vi: `đề cho đi tới khi ${tenTia} cắt ${dk.duong.ten}`, ghiTim: [`${kyP} là giao điểm của ${tenTia} với ${dk.duong.ten}: ${ht.tpChu(tp)}.`] };
+  }
+  if (dk.cach === 'diem') return { tp: dk.tp };
+  const co = K3.filter((j) => dk.so[j]);
+  const ten = (j) => ht.tenK(j);
+  if (!co.length) return { loi: 'Nhập ít nhất một % của điểm cuối.' };
+  if (co.length === 1) {
+    const [k] = co;
+    const x = dk.so[k];
+    const hoi = `điểm hệ tới điểm ${kyP} có ${so.gon(x)} % ${ten(k)}`;
+    const d = Q[k].tru(M0[k]);
+    if (d.laKhong()) return { hoi, loi: `% ${ten(k)} không đổi trên ${tenTia}, nên một mình số này không xác định được điểm dừng.` };
+    const s = x.tru(M0[k]).chia(d);
+    if (s.soVoi(1) > 0 || x.soVoi(0) < 0 || x.soVoi(100) > 0) return { hoi, loi: `${hoaDau(tenTia)} chỉ đi từ ${so.gon(M0[k])} % tới ${so.viet(Q[k])} % ${ten(k)}: không tới được ${so.gon(x)} %.` };
+    if (ht.hai) return { tp: { A: x, B: KHONG, W: PhanSo.TRAM.tru(x) }, hoi };
+    const P = trenDoan(M0, Q, s);
+    const tp = Object.fromEntries(K3.map((j) => [j, j === k ? x : so.lam(P[j])]));
+    return { tp, hoi, ghiTim: [`Đề chỉ cho ${so.gon(x)} % ${ten(k)}. Một số là đủ: trên ${tenTia} chỉ có một điểm như vậy, đó là ${kyP} (${ht.tpChu(tp)}).`] };
+  }
+  const tp = Object.fromEntries(K3.map((j) => [j, dk.so[j] || PhanSo.TRAM.tru(K3.filter((y) => y !== j).reduce((t, y) => t.cong(dk.so[y] || KHONG), KHONG))]));
+  if (co.length === 3 && tp.A.cong(tp.B).cong(tp.W).tru(PhanSo.TRAM).triTuyetDoi().soVoi(dk.dungSai || NUA) > 0) return { loi: `Ba % của điểm ${kyP} cộng lại không bằng 100.` };
+  return { tp };
 }
 
 /** Hệ lúc đầu có làm được bài này không. Trả về mảng lý do, hoặc null. */
@@ -173,11 +226,19 @@ const ranLuong = (x) => new Map((x?.kq?.pha || []).filter((p) => p.loai === 'R' 
 export function giuNhiet(ht, de) {
   const { c } = ht;
   const { so, dv } = c;
-  const { m, M0, tac, dung, dk = {}, tim } = de;
+  const { m, M0, tac, dung, tim } = de;
+  let dk = de.dk || {};
   const kyDau = de.kyDau || 'M₀';
   const them = tac !== 'bay-hoi';
   const X = tac === 'them-muoi' ? { ...de.X, ky: 'X' } : ht.nuoc;
-  const deBai = de.cauHoi || cauHoi(ht, de, X);
+  const tenTia = tac === 'bay-hoi' ? 'tia bay hơi' : tac === 'them-nuoc' ? 'tia thêm nước' : `đường thêm ${X.goi}`;
+  // Điểm dừng cho bằng một số %, hai số % hay một đường thì trước hết tìm ra điểm đó trên đường đi.
+  if (dung === 'diem' && dk.cach && !ht.kiem(m, M0, kyDau)) {
+    const d = diemDung(ht, M0, ht.duong(tac, X, M0).Q, tenTia, dk);
+    if (d.loi) return { de: cauHoi(ht, { ...de, dk: { ...dk, hoi: d.hoi || 'điểm hệ tới chỗ đề cho' } }, X), khongDuoc: [d.loi].flat() };
+    dk = { ...dk, ...d };
+  }
+  const deBai = de.cauHoi || cauHoi(ht, { ...de, dk }, X);
   const khong = (...ly) => ({ de: deBai, khongDuoc: ly.flat().filter(Boolean) });
   const nua = PhanSo.tao(5).chia(PhanSo.tao(10 ** (so.n + 1)));
   const loi = ht.kiem(m, M0, kyDau);
@@ -266,14 +327,19 @@ export function giuNhiet(ht, de) {
       }
       return khong(`${kyP} không nằm giữa ${kyDau} và điểm của chất thêm vào, nên thêm bao nhiêu cũng không tới được ${kyP}.`);
     }
-    const lech = tren.lech.soVoi(NUA) > 0;
-    const ky = lech ? `${kyP}′` : kyP;
-    const ghi = [...tren.giai];
+    const dungSai = dk.dungSai || NUA;
+    if (tren.lech.soVoi(dungSai) > 0) {
+      const gan = diemGanNhat(M0, duong.Q, P);
+      return khong(`${kyP} (${c.vietTp(P, true)}) không nằm trên ${tenTia}, ${tac === 'bay-hoi' ? 'bay hơi' : tac === 'them-nuoc' ? 'thêm nước' : 'thêm chất này'} không thể tới đó: lệch ${so.viet(tren.lech)} %, quá dung sai ${so.gon(dungSai)} %.`,
+        `Điểm gần nhất trên ${tenTia}: ${c.vietTp({ A: so.lam(gan.A), B: so.lam(gan.B), W: so.lam(gan.W) })}.`);
+    }
+    const ky = kyP;
+    const ghi = [...(dk.ghiTim || []), ...tren.giai];
     const phuThem = tren.dong.length ? [{ ten: `Cách kiểm tra ${kyP}`, giai: [], dong: tren.dong }] : [];
-    const canh = lech ? [`Lưu ý: ${kyP} đề cho lệch khỏi ${tenDuong} ${so.viet(tren.lech)} %, đề có chỗ mâu thuẫn. App tính với ${ky} nằm trên đường, có cùng % ${ht.tenK(k)} với ${kyP}.`] : [];
-    const veThem = lech ? [{ ky: kyP, tp: P }] : [];
+    const canh = [];
+    const veThem = [];
     const gan = tatCa.map((e, i) => ({ i, d: lechTp(e.tp, tren.tp) })).filter((x) => x.d.soVoi(NUA) <= 0).sort((p, q) => p.d.soVoi(q.d))[0];
-    const viec = `đề cho ${VIEC[tac]} tới ${kyP}`;
+    const viec = dk.vi || `đề cho ${VIEC[tac]} tới ${kyP}`;
     if (gan) {
       const e = tatCa[gan.i];
       ghi.push(gan.d.laKhong() ? `${ky} trùng đúng chỗ điểm hệ chạm ${e.cat} (${c.vietTp(e.tp)}).`

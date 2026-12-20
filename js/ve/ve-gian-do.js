@@ -23,7 +23,7 @@ export function toVung(v, lop, chat, ma) {
  *   ma, nhanCu (Map, đang kéo thì dùng lại chỗ cũ) }
  * Trả về { cacLop: [SVG], nhan: Map khóa → nhãn đã đặt }.
  */
-export function veGianDo({ tg, kn, khung, lop, chat, tranh = [] }, { luoi = true, nhan = true, coChu = 13, nhanKeo = {}, chon = null, M = null, donBay = null, duong: duongBai = null, ma = 'soc', nhanCu = null, duongChia = true, duongPhu = [], tenDiem: dat = {}, doiTen }) {
+export function veGianDo({ tg, kn, khung, lop, chat, tranh = [] }, { luoi = true, nhan = true, coChu = 13, nhanKeo = {}, chon = null, M = null, donBay = null, duong: duongBai = null, ma = 'soc', nhanCu = null, duongChia = true, duongPhu = [], tenDiem: dat = {}, doiTen, tia = null }) {
   const doi = taoDoi(tg, kn);
   const td = toaDoDinh(tg);
   const dinh3 = ['trai', 'phai', 'tren'].map((v) => kn.toi(td[v]));
@@ -50,6 +50,8 @@ export function veGianDo({ tg, kn, khung, lop, chat, tranh = [] }, { luoi = true
     ...(chinh ? [...noi(chinh, {}), ...bao(chinh, {})] : []),
     // Đường chia vùng toàn rắn, nét đứt.
     ...((duongChia && chinh?.dn.ranKho?.chia) || []).map(([p, q]) => s('path', { d: duongDi([doi(p), doi(q)]), fill: 'none', stroke: '#4b5a57', 'stroke-width': 1.2, 'stroke-dasharray': '6 4' })),
+    // Tia của bài đang chọn điều kiện dừng: bấm lên đó để chọn điểm dừng.
+    ...(tia ? [s('path', { d: duongDi([doi(tia.dau), doi(tia.cuoi)]), fill: 'none', stroke: '#0d5c63', 'stroke-width': 2, 'stroke-dasharray': '2 4', 'stroke-linecap': 'round' })] : []),
     // Đường phụ người dùng vẽ thêm.
     ...duongPhu.map((d) => s('path', { d: duongDi([doi(d.tu), doi(d.den)]), fill: 'none', stroke: d.mau, 'stroke-width': 1.8, 'stroke-dasharray': '7 4' })),
     s('path', { d: duongDi(dinh3, true), fill: 'none', stroke: MUC, 'stroke-width': 1.6, 'stroke-linejoin': 'round' }),

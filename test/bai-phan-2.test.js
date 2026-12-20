@@ -37,12 +37,9 @@ nhom('dạng 5: bay hơi tới điểm cho trước', () => {
     bang(luong(kq.donBay[0]), ['S₁: 6,08', 'S₂: 14,61']);
     dung(kq.donBay[0].kq.pha.every((p) => p.loai === 'R'), 'chỉ còn chất rắn');
   });
-  test('điểm lệch đường bay hơi quá 0,5 %: báo mâu thuẫn, tính với điểm cùng % nước', () => {
+  test('điểm lệch tia bay hơi quá 0,5 %: không giải, gợi ý điểm gần nhất', () => {
     const kq = giai3(GIA_MUOI_KEP, 'bay-hoi-diem', { m: 100, a: 5, b: 10, tenP: 'A4', aP: 15, bP: 26 });
-    namBuocKhop(kq);
-    dung(kq.ketQua[0].startsWith('Lưu ý: A₄ đề cho lệch khỏi đường bay hơi 1,33 %'), kq.ketQua[0]);
-    co(kq, 'Ở A₄′:', 'Nước bay hơi: 63,41 g.');
-    bang(kq.hinh.diem.map((d) => [d.ky, d.vai]).slice(-1), [['A₄', 'phu']]);
+    dung(kq.khongDuoc?.[0].includes('không nằm trên tia bay hơi') && kq.khongDuoc[1].startsWith('Điểm gần nhất trên tia bay hơi:'), het(kq));
   });
   test('điểm có nhiều nước hơn hệ đầu: không bay hơi tới được', () => {
     const kq = giai3(GIA_MUOI_KEP, 'bay-hoi-diem', { m: 100, a: 5, b: 10, aP: 2, bP: 4 });

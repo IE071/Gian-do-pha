@@ -16,7 +16,7 @@ import { KhungNhin } from '../ve/khung-nhin.js';
 import { ganCuChi } from '../ve/cu-chi.js';
 import { khoiChuThich, khoiThongTin, tongHopLe } from './thong-tin.js';
 import { hinhDonBay, khoiLoiGiai, tomTatDonBay } from './loi-giai.js';
-import { giaiBai, hinhBai, khoiBaiTap, tenDang } from './bai-tap.js';
+import { chonTrenTia, giaiBai, hinhBai, khoiBaiTap, tenDang, tiaCua } from './bai-tap.js';
 import { hopXuatAnh } from './xuat-anh.js';
 import { themHe } from './so-lieu.js';
 import { taoHinh2 } from './hinh-2ct.js';
@@ -107,15 +107,36 @@ export function manGianDo(heId, bangId) {
     bai = null;
     if (!g.bai?.mo || !hinh.coHinh) return;
     try {
-      bai = giaiBai({ du: hinh.du, laHai: hinh.hai }, g.bai, { n: n(), cach: app.caiDat.lamTron });
+      bai = giaiBai({ du: hinh.du, laHai: hinh.hai }, g.bai, { n: n(), cach: app.caiDat.lamTron, tenDiem: g.tenDiem, duongPhu: g.duongPhu });
     } catch (e) {
       console.error(e);
       bai = { loi: [`App gặp lỗi khi giải bài này: ${e.message}`] };
     }
   }
   const dangBai = () => !!bai?.kq && !bai.kq.khongDuoc;
+  const tiaBai = () => (hinh.coHinh && g.bai ? tiaCua(hinh.du, hinh.hai, g.bai) : null);
+  /** Chạm trúng tia thì lấy chỗ đó làm điểm dừng và giải luôn. Trả về true nếu đã nhận. */
+  function bamTia(q, camUng) {
+    const tia = tiaBai();
+    if (!tia) return false;
+    const [p, r] = [hinh.manHinh(kn, tia.dau), hinh.manHinh(kn, tia.cuoi)];
+    const d = { x: r.x - p.x, y: r.y - p.y };
+    const dai2 = d.x * d.x + d.y * d.y;
+    if (!dai2) return false;
+    const s = ((q.x - p.x) * d.x + (q.y - p.y) * d.y) / dai2;
+    if (s <= 0.02 || s > 1.01 || Math.hypot(q.x - p.x - s * d.x, q.y - p.y - s * d.y) > (camUng ? 16 : 7)) return false;
+    g.bai = chonTrenTia(g.bai, tia, Math.min(1, s), hinh.hai);
+    chonDB = 0;
+    tinhBai();
+    veBaiTap();
+    veLoiGiai();
+    veTenDiem();
+    ve();
+    luuPhien();
+    return true;
+  }
   const tuyVe = () => {
-    const chung = { luoi: g.luoi, nhan: g.nhan, nhanKeo: g.nhanKeo, tenDiem: g.tenDiem, doiTen: thayTen(), duongChia: g.duongChia, duongPhu: g.duongPhu };
+    const chung = { luoi: g.luoi, nhan: g.nhan, nhanKeo: g.nhanKeo, tenDiem: g.tenDiem, doiTen: thayTen(), duongChia: g.duongChia, duongPhu: g.duongPhu, tia: tiaBai() };
     const hb = dangBai() ? hinhBai(bai, hinh.hai, chonDB, n()) : null;
     return hb ? { ...chung, donBay: hb.donBay, duong: hb.duong, mocA: hb.mocA, mocT: hb.mocT } : { ...chung, donBay: dangXem()?.ve || null, mocA: mocA() };
   };
@@ -250,6 +271,7 @@ export function manGianDo(heId, bangId) {
         doiTenTai(q);
         return;
       }
+      if (bamTia(q, camUng)) return;
       // Bấm trúng M (dấu hoặc nhãn) thì chỉ chọn M, không dời nó đi.
       const m = g.M && nhanDat.get('M');
       const trungM = m && ((q.x >= m.hop.x0 - 5 && q.x <= m.hop.x1 + 5 && q.y >= m.hop.y0 - 5 && q.y <= m.hop.y1 + 5)
@@ -379,7 +401,7 @@ export function manGianDo(heId, bangId) {
     if (!hinh.coHinh) return;
     const veLai = () => { veBaiTap(); veLoiGiai(); veTenDiem(); ve(); };
     thay(cot.bt, khoiBaiTap({ du: hinh.du, laHai: hinh.hai, g, bai: g.bai, ketQua: bai, chonDB, n: n(), cach: app.caiDat.lamTron, mo: moBai,
-      khiNhap: () => luuPhien(),
+      khiNhap: () => { luuPhien(); veSom(false); },
       khiDoi: (moi, giaiNgay) => {
         g.bai = moi;
         if (giaiNgay) chonDB = 0;

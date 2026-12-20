@@ -103,7 +103,7 @@ Vẽ và màn hình
 Test: số giả có dạng eutecti đơn giản, hydrat không bền kèm độ tan giảm theo nhiệt độ, hydrat bền; đòn bẩy 2 và 3 pha ở cả hai chế độ làm tròn.
 
 ## Việc kế tiếp
-- Chờ người dùng thử Phần 2 của đợt 4 phần. Được đồng ý thì làm Phần 3 (kế hoạch ngắn trong plan mode trước).
+- Chờ người dùng thử Phần 3 của đợt 4 phần. Được đồng ý thì làm Phần 4 (kế hoạch ngắn trong plan mode trước).
 - Nhãn vùng quá hẹp nằm ngoài vùng, có dây dẫn; khi có đòn bẩy, nhãn có thể nằm trên đoạn đòn bẩy (chữ có viền trắng nên vẫn đọc được). Người dùng kéo nhãn được.
 
 ## Đang chờ người dùng (không bắt buộc)
@@ -239,12 +239,12 @@ Quy tắc đợt: kế hoạch ngắn trong plan mode trước khi sửa. Mọi 
 - Test `test/hien-thi.test.js` (bộ IUPAC, dung sai ±0,02 kg). Tổng 321 đạt. Hệ 2 cấu tử giữ tên vùng cũ. Chưa xem trên app: bài tập sau khi đổi tên, giao diện điện thoại.
 
 
-### Phần 3 (chưa làm): điều kiện dừng thống nhất
-- Bay hơi, pha loãng: điểm chạy trên tia từ đỉnh H₂O qua điểm đầu. Thêm một muối: về đỉnh muối đó. Trộn: trên đoạn nối. Đổi nhiệt độ: điểm đứng yên, vùng đổi.
-- Phép biến đổi = thao tác × điều kiện dừng × cần tìm. Điều kiện dừng: (1) % của một cấu tử bằng … (một số là đủ); (2) chạm một nhánh bão hòa; (3) chạm một cạnh tam giác hay đường nối (vd tia cắt cạnh K₂SO₄–P: muối kép bắt đầu kết tinh); (4) tới một điểm đã đặt tên. Đã chọn đường thì app tự tìm giao điểm. Lượng nước từ bảo toàn một chất: m_cuối = m₀·x₀ / x_cuối.
-- "Bay hơi tới điểm cho trước": một % là đủ, hoặc chọn đường/cạnh, hoặc điểm đã đặt tên. Nhập hai % thì kiểm tra có trên tia không (tỉ lệ K:Mg như điểm đầu, dung sai khai báo được); không thì cảnh báo "điểm này không nằm trên tia bay hơi, bay hơi không thể tới đó" và gợi ý điểm gần nhất trên tia. Vẽ tia, cho bấm chọn điểm dừng trên tia. 2 cấu tử cùng cơ chế (một số, hoặc chạm đường bão hòa/điểm eutecti).
-- Giữ danh sách và thứ tự tên dạng bài; mỗi dạng là cấu hình sẵn (thao tác, điều kiện dừng, cần tìm); lời giải 5 bước và kiểm tra chéo như cũ.
-- Test 25 °C, A1 = 8 % K₂SO₄, 2 % MgSO₄, 100 kg. Bay hơi tới bão hòa K₂SO₄: A2 ≈ (10,83 ; 2,71), bay hơi ≈ 26,1 kg (còn ≈ 73,9 kg). Bay hơi tới khi muối kép bắt đầu kết tinh: ≈ (36,1 ; 9,0), bay hơi ≈ 77,9 kg. Bay hơi tới A4 chỉ nhập 42 % K₂SO₄: m_A4 = 8/0,42 = 19,05 kg, bay hơi 80,95 kg. Thêm 10,5 % MgSO₄: khớp, không cảnh báo. 42 % và 20 % MgSO₄: cảnh báo không nằm trên tia. Tên, thứ tự dạng 2 cấu tử không đổi; đề mẫu KNO₃, NaCl cũ vẫn đúng.
+### Phần 3 đã làm (20/12/2026, chờ người dùng thử)
+- Dạng 5, 9, 11 có ô "Cách cho điểm dừng": nhập % (một số là đủ), chạm một đường, tới một điểm có tên. Hệ 2 cấu tử: nhập % hoặc chạm đường bão hòa. Ba dạng này chọn được cả từ ô "Điều kiện dừng = Tới điểm cho trước".
+- Nhập hai, ba %: lệch khỏi tia quá dung sai (mặc định 0,5 %) thì KHÔNG giải, gợi ý điểm gần nhất trên tia (trước đây tính tiếp với điểm cùng % nước).
+- Tia nét chấm trên giản đồ; bấm lên tia thì điền % và giải. Mã: `diemDung` trong `tinh/bai-giu-nhiet.js`, `dsDuong3`/`dsDiem3` trong `tinh/bai-3ct.js`, `tiaCua`/`chonTrenTia` trong `man/bai-tap.js`.
+- Test `test/dieu-kien-dung.test.js` (25 °C, bộ IUPAC, dung sai ±0,1). Tổng 329 đạt. Chưa xem trên app: chạm đường, tới điểm theo tên, giao diện điện thoại.
+
 
 ### Phần 4 (chưa làm): giải sơ đồ công nghệ có hoàn lưu
 - Lỗi cần sửa: bài tách K₂SO₄ và MgSO₄ từ hỗn hợp 25 % K₂SO₄ – 75 % MgSO₄ báo "không làm được" ("Bảng 50 °C không có điểm bão hòa cùng lúc arcanit (K₂SO₄) và một muối chỉ chứa MgSO₄"), do khuôn "hai muối đơn". Hệ này có muối kép chen giữa ở cả hai nhiệt độ.

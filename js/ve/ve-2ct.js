@@ -19,7 +19,7 @@ export const toVung2 = (v, lop, chat, ma) =>
  * tuy: như veGianDo của hệ 3 cấu tử; M là { a, T }, donBay và duong có vị trí { a, T }; moc, mocA: số cần ghi đậm trên trục nhiệt độ và trục %.
  * Trả về { cacLop: [SVG], nhan: Map khóa → nhãn đã đặt }.
  */
-export function veGianDo2({ tr, kn, khung, lop, chat, tranh = [] }, { luoi = true, nhan = true, coChu = 13, nhanKeo = {}, chon = null, M = null, donBay = null, duong: duongBai = null, moc = [], mocA = [], ma = 'soc', nhanCu = null, tenDiem: dat = {}, doiTen }) {
+export function veGianDo2({ tr, kn, khung, lop, chat, tranh = [] }, { luoi = true, nhan = true, coChu = 13, nhanKeo = {}, chon = null, M = null, donBay = null, duong: duongBai = null, moc = [], mocA = [], ma = 'soc', nhanCu = null, tenDiem: dat = {}, doiTen, tia = null }) {
   const doi = taoDoi2(tr, kn);
   const { gd, ran } = lop;
   const { o } = kn;
@@ -45,6 +45,9 @@ export function veGianDo2({ tr, kn, khung, lop, chat, tranh = [] }, { luoi = tru
       .map((v) => net({ a: v.a, T: v.tu }, { a: v.a, T: v.den }, { stroke: v.mau, 'stroke-width': v.a < 100 ? 2.8 : 4 })),
     ...gd.nhanh.map((n) => s('path', { d: duongDi(n.diem.map(doi)), fill: 'none', stroke: ran.get(n.pha).mau, 'stroke-width': 2.8, 'stroke-linejoin': 'round', 'stroke-linecap': 'round' })),
   ];
+
+  // Tia của bài đang chọn điều kiện dừng: bấm lên đó để chọn điểm dừng.
+  if (tia) duong.push(net({ a: tia.dau.a, T: tia.dau.t }, { a: tia.cuoi.a, T: tia.cuoi.t }, { stroke: '#0d5c63', 'stroke-width': 2.4, 'stroke-dasharray': '2 4', 'stroke-linecap': 'round' }));
 
   // Điểm số liệu
   const diem = [];

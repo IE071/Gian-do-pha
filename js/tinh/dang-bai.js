@@ -43,6 +43,11 @@ export const O = {
   tenP: { nhan: `Tên điểm cuối (để trống: ${KY_CUOI})`, loai: 'chu', tuy: true, macDinh: KY_CUOI },
   aP: { nhan: '% {muoi} của điểm cuối', loai: 'phan' },
   bP: { nhan: '% {B} của điểm cuối', loai: 'phan' },
+  cachDung: { nhan: 'Cách cho điểm dừng', loai: 'chon' },
+  wP: { nhan: '% H₂O của điểm cuối', loai: 'phan', tuy: true },
+  dungSai: { nhan: 'Dung sai, % (để trống: 0,5)', loai: 'phan', tuy: true },
+  duong: { nhan: 'Đường cần chạm', loai: 'chon' },
+  diemTen: { nhan: 'Điểm cần tới', loai: 'chon' },
   tP: { nhan: 'Nhiệt độ hệ cuối, °C (để trống: như hệ đầu)', loai: 'nhiet', tuy: true },
   ranThu: { nhan: 'Chất rắn cần thu nhiều nhất', loai: 'ran' },
   biet: { nhan: 'Đề cho lượng của', loai: 'chon' },
@@ -116,6 +121,14 @@ const NHIET_3 = 'Ở hệ 3 cấu tử app chỉ có bảng ở vài nhiệt đ�
 const o3 = ['lop', 'm', 'a', 'b'];
 const o2 = ['m', 'a', 't'];
 
+// ---- Điều kiện dừng của dạng 5, 9, 11: nhập %, chạm một đường hoặc tới một điểm có tên
+const DUONG_2 = [['duong', 'Chạm đường bão hòa hoặc điểm eutecti']];
+const CACH_3 = [['so', 'Nhập % (một số là đủ)'], ['duong', 'Chạm một đường'], ['diem', 'Tới một điểm']];
+const oDung3 = (cach) => (cach === 'duong' ? ['duong', 'tenP'] : cach === 'diem' ? ['diemTen', 'tenP', 'dungSai'] : ['tenP', 'aP', 'bP', 'wP', 'dungSai']);
+const DUONG_DIEM = { duong: (c) => ba.dsDuong3(c).map((x) => [x.khoa, x.ten]), diemTen: (c) => ba.dsDiem3(c).map((x) => [x.khoa, x.ten]) };
+const NHAN_CUOI = { aP: '% {muoi} của điểm cuối', bP: '% {B} của điểm cuối' };
+const TUY_CUOI = ['aP', 'bP', 'tenP'];
+
 /**
  * Danh mục. Mỗi mục: { so, id, ten, nhom, tac, dung: [...], tim: [...], hai, ba }; hai / ba là phần riêng của hệ 2 / 3 cấu tử:
  * { o: ô nhập, nhan: đổi tên ô, chon: danh sách chất rắn, giai(c, de), haiNhiet: cần hai nhiệt độ } nếu đã làm,
@@ -132,7 +145,8 @@ export const DANH_MUC = [
     hai: { khong: `${MOT_MUOI}: bay hơi đẳng nhiệt chỉ có một chất rắn kết tinh (muối hoặc muối ngậm nước của nó), không có muối thứ hai.` },
     ba: { o: [...o3, 'tenDe', 'aDe', 'bDe'], giai: ba.bayHoiMuoiHai3 } },
   { so: 5, id: 'bay-hoi-diem', ten: 'Bay hơi tới điểm cho trước', nhom: 1, tac: 'bay-hoi', dung: ['diem'], tim: ['nuoc', 'pha'],
-    hai: { o: [...o2, 'tenP', 'aP'], giai: ngang.bayHoiDiem }, ba: { o: [...o3, 'tenP', 'aP', 'bP'], giai: ba.bayHoiDiem3 } },
+    hai: { o: (de) => [...o2, 'cachDung', ...(de.cachDung === 'duong' ? [] : ['tenP', 'aP'])], tuy: TUY_CUOI, chon: { cachDung: [['so', 'Nhập % của điểm cuối'], ...DUONG_2] }, giai: ngang.bayHoiDiem },
+    ba: { o: (de) => [...o3, 'cachDung', ...oDung3(de.cachDung)], tuy: TUY_CUOI, chon: { cachDung: CACH_3, ...DUONG_DIEM }, giai: ba.bayHoiDiem3 } },
   { so: 6, id: 'bay-hoi-can', ten: 'Bay hơi tới khi cạn', nhom: 1, tac: 'bay-hoi', dung: ['can'], tim: ['nuoc', 'pha'],
     hai: { o: o2, giai: ngang.bayHoiCan }, ba: { o: o3, giai: ba.bayHoiCan3 } },
   { so: 7, id: 'bay-hoi-sach', ten: 'Bay hơi để thu nhiều nhất một muối sạch', nhom: 1, tac: 'bay-hoi', dung: ['nhieu-nhat'], tim: ['nuoc', 'muoi'],
@@ -140,14 +154,18 @@ export const DANH_MUC = [
     ba: { o: o3, giai: ba.bayHoiSach3 } },
   { so: 8, id: 'them-nuoc-tan-het', ten: 'Thêm nước tới khi vừa bão hòa (tan hết tinh thể)', nhom: 2, tac: 'them-nuoc', dung: ['tan-het', 'bao-hoa'], tim: ['nuoc', 'pha'],
     hai: { o: o2, giai: ngang.phaLoangTanHet }, ba: { o: o3, giai: ba.themNuocTanHet3 } },
-  { so: 9, id: 'them-nuoc-phan-tram', ten: 'Thêm nước tới khi cả hệ có % cho trước', nhom: 2, tac: 'them-nuoc', dung: ['phan-tram'], tim: ['nuoc', 'pha'],
-    hai: { o: [...o2, 'x'], giai: ngang.phaLoangDen }, ba: { o: [...o3, 'k', 'x'], nhan: { x: '% cả hệ cần đạt' }, giai: ba.themNuocDen3 } },
+  { so: 9, id: 'them-nuoc-phan-tram', ten: 'Thêm nước tới khi cả hệ có % cho trước', nhom: 2, tac: 'them-nuoc', dung: ['phan-tram', 'diem'], tim: ['nuoc', 'pha'],
+    hai: { o: (de) => [...o2, 'cachDung', ...(de.cachDung === 'duong' ? [] : ['x'])], chon: { cachDung: [['pt', 'Một % cho trước'], ['duong', 'Chạm đường bão hòa']] }, giai: ngang.phaLoangDen },
+    ba: { o: (de) => [...o3, 'cachDung', ...(de.cachDung === 'duong' || de.cachDung === 'diem' ? oDung3(de.cachDung) : ['k', 'x'])], tuy: TUY_CUOI,
+      chon: { cachDung: [['pt', 'Một % cho trước'], ...CACH_3.slice(1)], ...DUONG_DIEM }, nhan: { x: '% cả hệ cần đạt' }, giai: ba.themNuocDen3 } },
   { so: 10, id: 'them-nuoc-giu-mot', ten: 'Thêm nước hòa tan một muối, giữ lại muối kia', nhom: 2, tac: 'them-nuoc', dung: ['tan-mot'], tim: ['nuoc', 'muoi'],
     hai: { khong: `${MOT_MUOI}, không có muối kia để giữ lại.` },
     ba: { o: [...o3, 'ran'], nhan: { ran: 'Muối cần giữ lại' }, chon: muoiRan, giai: ba.themNuocGiuMot3 } },
-  { so: 11, id: 'them-muoi-bao-hoa', ten: 'Thêm muối tới khi vừa bão hòa', nhom: 3, tac: 'them-muoi', dung: ['bao-hoa'], tim: ['muoi', 'pha'],
-    hai: { o: [...o2, 'ran'], nhan: { ran: 'Chất rắn thêm vào' }, chon: ran2, giai: ngang.themMuoi },
-    ba: { o: [...o3, 'ran'], nhan: { ran: 'Chất rắn thêm vào' }, chon: ba.chatRan3, giai: ba.themMuoi3 } },
+  { so: 11, id: 'them-muoi-bao-hoa', ten: 'Thêm muối tới khi vừa bão hòa', nhom: 3, tac: 'them-muoi', dung: ['bao-hoa', 'diem'], tim: ['muoi', 'pha'],
+    hai: { o: (de) => [...o2, 'ran', 'cachDung', ...(de.cachDung === 'so' ? ['tenP', 'aP'] : [])], tuy: TUY_CUOI, nhan: { ran: 'Chất rắn thêm vào' },
+      chon: { ran: ran2, cachDung: [['bao-hoa', 'Vừa bão hòa'], ['so', 'Nhập % của điểm cuối']] }, giai: ngang.themMuoi },
+    ba: { o: (de) => [...o3, 'ran', 'cachDung', ...(de.cachDung && de.cachDung !== 'bao-hoa' ? oDung3(de.cachDung) : [])], tuy: TUY_CUOI, nhan: { ran: 'Chất rắn thêm vào' },
+      chon: { ran: ba.chatRan3, cachDung: [['bao-hoa', 'Vừa bão hòa'], ...CACH_3], ...DUONG_DIEM }, giai: ba.themMuoi3 } },
   { so: 12, id: 'them-muoi-nhieu-nhat', ten: 'Thêm muối để thu nhiều muối hoặc muối ngậm nước nhất', nhom: 3, tac: 'them-muoi', dung: ['nhieu-nhat', 'can'], tim: ['muoi', 'pha'],
     hai: { o: [...o2, 'ran', 'ranThu'], nhan: { ran: 'Chất rắn thêm vào' }, chon: { ran: ran2, ranThu: ranCo2 }, giai: ngang.themMuoiNhieu },
     ba: { o: [...o3, 'ran', 'ranThu'], nhan: { ran: 'Chất rắn thêm vào' }, chon: { ran: ba.chatRan3, ranThu: muoiRan }, giai: ba.themMuoiNhieu3 } },
@@ -267,7 +285,8 @@ export function doiBo(laHai, bo, doi, v) {
  * Bối cảnh giải. du: kết quả dungLop2 (2 cấu tử, laHai) hoặc dungLop (3 cấu tử); lop: chỉ số nhiệt độ đã chọn (3 cấu tử).
  * tuy: { n, cach, dv }.
  */
-export const boiCanh = (du, laHai, tuy = {}, lop = 0) => (laHai ? ngang.boi2(du.lop, du.chat, tuy) : ba.boi3(du, { ...tuy, lop }));
+export const boiCanh = (du, laHai, tuy = {}, lop = 0) => Object.assign(laHai ? ngang.boi2(du.lop, du.chat, tuy) : ba.boi3(du, { ...tuy, lop }),
+  { tenDiem: tuy.tenDiem || {}, duongPhu: tuy.duongPhu || [] });
 export const chatRan2 = ngang.chatRan2;
 export const boi2 = ngang.boi2;
 export const boi3 = ba.boi3;

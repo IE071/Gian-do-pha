@@ -51,6 +51,8 @@ export function taoHinh3({ he, g }) {
     /** tuy.donBay: vị trí là thành phần (PhanSo) đã đổi qua viTri. */
     ve: (canh, { chon, ...tuy }) => veGianDo({ ...canh, tg, lop: du.lop, chat: du.chat }, { ...tuy, chon: chonVe(chon), M: tuy.duong ? null : diemM() }),
     viTri: (tp) => ({ a: tp.A.so(), b: tp.B.so() }),
+    /** Chỗ trên màn hình của điểm có thành phần % (a, b). */
+    manHinh: (kn, { a, b }) => kn.toi(sangXY(tg, { A: a, B: b, W: 100 - a - b })),
     tim: (q, kn, camUng) => (du.lop.length ? timDoiTuong(q, { tg, kn, lop: du.lop, chat: du.chat, camUng }) : null),
     /** Tâm nhìn để lưu: ở tam giác thì lưu thẳng tọa độ hình. */
     tamLuu: (kn) => kn.tam,
