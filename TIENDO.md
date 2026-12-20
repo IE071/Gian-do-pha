@@ -130,7 +130,7 @@ Quyết định kỹ thuật thêm ở giai đoạn 3
 - Dò đường đi bằng phân số: đường thẳng cắt mọi cạnh của các vùng (3 cấu tử) hay các nhánh, đoạn ngang, vạch (2 cấu tử); trạng thái mỗi khúc lấy ở giữa khúc; lượng ở chỗ đổi pha tính theo vùng vừa đi qua (pha mới có lượng 0).
 - Giao điểm viết thành hệ hai ẩn như bấm máy (phương trình hai đường, nghiệm); nằm giữa hai dòng số liệu thì ghi là nội suy thẳng.
 - Bảng trong lời giải: cột có chữ thì xuống dòng, cột số căn phải; bảng diễn biến giữ cột đủ rộng, màn hẹp thì vuốt ngang.
-- `cong-cu/chay-test.ps1` đôi khi báo "đang chạy" ở lần chạy ngay sau `dong-goi.ps1` (trình duyệt ẩn khởi động chậm); chạy lại là ra kết quả.
+- `cong-cu/chay-test.ps1` chờ trang test gửi kết quả về (`/__ket-qua`), không còn dùng `--dump-dom` và giờ ảo, vì máy chậm (GitHub) bị đọc non lúc "đang chạy".
 
 ## Giai đoạn 3b: làm lại dạng bài, thêm chế độ luyện (yêu cầu 19/12/2026, ĐÃ DUYỆT, PHẦN 1 VÀ 2 XONG)
 Yêu cầu (tóm từ tin người dùng)

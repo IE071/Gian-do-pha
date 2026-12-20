@@ -37,3 +37,6 @@ for (const t of TEP) {
 }
 const kq = await chay();
 o.textContent = loiNap.length ? `${loiNap.join('\n')}\n${kq.replace(/HỎNG: \d+/, `HỎNG: ${loiNap.length} file`)}` : kq;
+
+// Báo kết quả cho cong-cu/chay-test.ps1.
+fetch('/__ket-qua', { method: 'POST', body: o.textContent });

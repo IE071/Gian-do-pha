@@ -49,3 +49,4 @@ for (const [ten, f] of ds) {
   }
 }
 document.getElementById('ket-qua').textContent = ra.join('\n');
+fetch('/__ket-qua', { method: 'POST', body: ra.join('\n') });
