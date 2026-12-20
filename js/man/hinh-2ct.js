@@ -6,6 +6,8 @@ import { dungLop2 } from '../du-lieu/gian-do.js';
 import { lamTron, vietNguyen, vietSo } from '../tinh/lam-tron.js';
 import { moTa2, trangThai2 } from '../tinh/mo-ta-2ct.js';
 import { PhanSo } from '../tinh/phan-so.js';
+import { giaiDonBay } from '../tinh/don-bay.js';
+import { KHOI_LUONG } from '../tinh/don-vi.js';
 import { phaDonBay2 } from '../tinh/pha-don-bay.js';
 import { caoVua, sangHinh, taoTruc, tuHinh } from '../tinh/truc-2ct.js';
 import { phaTai, vungCua } from '../tinh/vung-2ct.js';
@@ -89,6 +91,16 @@ export function taoHinh2({ he, g }) {
     },
     chuRe: (d, mt) => `${vietSo(mt.tp?.A ?? d.tp.A, n())} % ${du.chat.A.ten}${d.loai === 'ran' || d.loai === 'dinh' ? '' : `, ${vietSo(d.t, 1)} °C`}`,
     coLop: () => !!du.lop,
+    /** Như hình 3 cấu tử: lượng từng pha tại chỗ đang rê trong một vùng. */
+    reThem(d, tl) {
+      if (d.loai !== 'vung' || !du.lop) return [];
+      const c = chinhXac(d);
+      const { ds } = trangThai2(du.lop, c.tp.A, c.t, saiSo(), n());
+      if (ds.length !== 1) return [];
+      const dv = KHOI_LUONG[tl ? tl.dv : 'g'].ten;
+      const kq = giaiDonBay({ M: c.tp, chat: Object.entries(du.chat).map(([k, x]) => ({ k, ten: x.ten })), pha: phaDonBay2(du.lop, ds[0], c.t, du.chat.W.mau), tong: tl ? tl.so : '100', dv, n: n(), cach: 'hien' });
+      return kq.loi ? [] : kq.pha.map((p) => `${p.goi}: ${p.m.chuoi(n())} ${dv}`);
+    },
 
     /** Tại M chỉ có một trường hợp, trừ khi M nằm đúng nhiệt độ eutecti hoặc chuyển pha. */
     truongHop() {

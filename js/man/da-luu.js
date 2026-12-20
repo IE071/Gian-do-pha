@@ -16,6 +16,7 @@ const ngay = (iso) => {
 };
 
 async function moGianDo(g) {
+  if (g.tamGiac?.kieu === 'can') thongBao('Loại tam giác cân đã bỏ, giản đồ này chuyển sang vuông cân. Số liệu không đổi.');
   await app.luuCaiDat({ phien: { ...chuanGianDo(g), gianDoId: g.id } });
   location.hash = '#/gian-do';
 }
@@ -72,7 +73,8 @@ async function nhapFile(tep, veLai) {
   try {
     await app.ghiLoat({ he: heMoi, gianDo: gdMoi });
     if (layCaiDat) await app.luuCaiDat(goi.caiDat);
-    thongBao(`Đã nhập ${heMoi.length} hệ và ${gdMoi.length} giản đồ`);
+    const coCan = goi.gianDo.some((g) => g.tamGiac?.kieu === 'can');
+    thongBao(`Đã nhập ${heMoi.length} hệ và ${gdMoi.length} giản đồ${coCan ? '. Giản đồ loại tam giác cân đã chuyển sang vuông cân' : ''}`);
   } catch (e) {
     thongBao(`Không nhập được: ${e.message}`, { loi: true });
   }

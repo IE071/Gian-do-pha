@@ -35,9 +35,10 @@ export const veVuongMo = (q, mau) =>
 export const veM = (q) => [veTron(q, 6.5, { fill: '#fff', stroke: NHAN, 'stroke-width': 2.5 }), veTron(q, 2, { fill: NHAN })];
 
 /** Gom các nhãn cần đặt. them(khóa, chữ, điểm neo, { co, dam, uuTien, huong, daGiac, ngoai }). */
-export function gomNhan({ kn, coChu, nhanKeo }) {
+export function gomNhan({ kn, coChu, nhanKeo, doiTen = (x) => x }) {
   const ds = [];
-  const them = (khoa, chu, neo, tt = {}) => {
+  const them = (khoa, chuGoc, neo, tt = {}) => {
+    const chu = doiTen(chuGoc);
     const co = tt.co || coChu;
     const dong = tt.daGiac || khoa.startsWith('vung-') ? ngatNhan(chu, co, co * 11) : [chu];
     const n = { khoa, dong, neo, co, rong: Math.max(...dong.map((d) => doChu(d, co, tt.dam))) + 4, cao: co * 1.3 * dong.length, uuTien: 10, ...tt };

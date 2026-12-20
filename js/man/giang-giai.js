@@ -63,10 +63,9 @@ const bangDiem = (kq, cot, dong) => h('div', { class: 'cuon-ngang' }, h('table',
 export function giangToaDo3(kq, tg, chat, n) {
   const [P, T, L] = [tg.dinh.phai, tg.dinh.tren, tg.dinh.trai].map((k) => chat[k].ten);
   const { xDinh, cao } = tg;
-  const loai = tg.kieu === 'deu' ? 'Tam giác đều cạnh 100' : tg.kieu === 'can' ? `Tam giác cân, đáy 100, cao ${vietSo(cao, 2)}`
-    : `Tam giác vuông cân, góc vuông ở ${tg.gocVuong === 'trai' ? 'dưới trái' : 'dưới phải'}`;
+  const loai = tg.kieu === 'deu' ? 'Tam giác đều cạnh 100' : `Tam giác vuông cân, góc vuông ở ${tg.gocVuong === 'trai' ? 'dưới trái' : 'dưới phải'}`;
   const ctX = xDinh === 0 ? `x = %${P}` : xDinh === 100 ? `x = %${P} + %${T}` : `x = %${P} + %${T} × {1|2}`;
-  const ctY = tg.kieu === 'deu' ? `y = %${T} × {√3|2} ≈ %${T} × 0,866` : tg.kieu === 'can' ? `y = %${T} × {${vietSo(cao, 2)}|100}` : `y = %${T}`;
+  const ctY = tg.kieu === 'deu' ? `y = %${T} × {√3|2} ≈ %${T} × 0,866` : `y = %${T}`;
   const xy = (tp) => {
     const [a, b] = [tp[tg.dinh.phai].so(), tp[tg.dinh.tren].so()];
     return { x: a + (b * xDinh) / 100, y: (b * cao) / 100 };

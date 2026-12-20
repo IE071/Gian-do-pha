@@ -31,7 +31,7 @@ const DS_KHOANG = [
   ['K3Na(SO4)2', 'glaserit', 'glaserite', 'aphthitalit'],
   ['Na2SO4·MgSO4·4H2O', 'astrakhanit', 'astrakhanite', 'bloedit', 'blodit', 'bloedite'],
   ['3Na2SO4·MgSO4', 'vanthoffit', 'vanthoffite'],
-  ['K2SO4·MgSO4·6H2O', 'schoenit', 'schönit', 'picromerit', 'senit'],
+  ['K2SO4·MgSO4·6H2O', 'senit', 'schoenit', 'schönit', 'picromerit'],
   ['K2SO4·MgSO4·4H2O', 'leonit', 'leonite'],
   ['K2SO4·2MgSO4', 'langbeinit', 'langbeinite'],
   ['KCl·MgSO4·3H2O', 'kainit', 'kainite', 'cainit'],

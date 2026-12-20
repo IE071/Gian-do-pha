@@ -1,7 +1,7 @@
 // Khối lời giải đòn bẩy ở cột bên: lượng từng pha, cách làm tròn, các bước giải, phần giảng thêm.
 import { h, luaChon, nhomChon } from '../giao-dien/dom.js';
 import { veCongThuc } from '../giao-dien/bieu-thuc.js';
-import { vietGon } from '../tinh/don-bay.js';
+import { bangCheo, vietGon } from '../tinh/don-bay.js';
 import { mauDonBay, viSaoNguoc } from './giang-giai.js';
 
 /** Hình đòn bẩy để vẽ lên giản đồ từ kết quả giaiDonBay. viTri đổi thành phần sang vị trí trên giản đồ. null nếu chỉ có một pha. */
@@ -52,6 +52,26 @@ export function bangKetQua(giai, n) {
         : [o(d.m[0].chuoi(n)), o(d.m[0].nhan(100).chia(tong).chuoi(n))])))));
 }
 
+/** Khối 2 (theo chất) và khối 3 (bảng chéo pha × chất) của một trường hợp. */
+export function khoiChatCheo(th, chat, n, dv) {
+  const { kq } = th;
+  const c = bangCheo(kq, chat, n);
+  const o = (x) => h('td', { class: 'so' }, x);
+  const th2 = (x) => h('th', { class: 'so' }, x);
+  const bang = (dau, than) => h('div', { class: 'cuon-ngang' }, h('table', { class: 'bang-gon' }, h('thead', {}, h('tr', {}, dau)), h('tbody', {}, than)));
+  const phaCong = c.hang.reduce((t, x) => t.cong(x.p.m), c.hang[0].p.m.nhan(0));
+  return [
+    h('h3', { style: 'margin:0' }, '2. Theo chất'),
+    bang([h('th', {}, 'Chất'), th2(dv), th2('% cả hệ')], chat.map((x, i) => h('tr', {}, h('td', {}, x.ten), o(c.theoChat[i].chuoi(n)), o(kq.M.tp[x.k].chuoi(n))))),
+    h('h3', { style: 'margin:0' }, `3. Bảng chéo: mỗi pha chứa bao nhiêu ${dv} mỗi chất`),
+    bang([h('th', {}, 'Pha'), chat.map((x) => th2(x.ten)), th2('Cộng')], [
+      c.hang.map((r) => h('tr', {}, h('td', {}, `${r.p.ky}: ${r.p.goi}`), r.o.map((x) => o(x.chuoi(n))), o(r.tong.chuoi(n)))),
+      h('tr', {}, h('th', {}, 'Cộng'), c.tongCot.map((x) => o(x.chuoi(n))), o(phaCong.chuoi(n))),
+    ]),
+    c.lech && h('p', { class: 'bao canh-bao' }, 'Bảng chéo cộng lại không khớp khối 1 và khối 2 quá dung sai hiển thị (thường do làm tròn từng bước). Xem bước kiểm tra cân bằng trong lời giải.'),
+  ];
+}
+
 /** Bảng trong lời giải. Cột có chữ (trạng thái, diễn biến) để xuống dòng được, cột số thì căn phải, không ngắt. */
 export function bangBuoc({ cot, hang }) {
   const so = cot.map((_, i) => i > 0 && !hang.some((r) => /[A-Za-zÀ-ỹ]/.test(String(r[i] ?? ''))));
@@ -85,9 +105,11 @@ export function khoiLoiGiai({ giai, tab, n, cach, theo, hai, chat, mo, giangToaD
   const muc = (khoa, tieuDe, noiDung) => h('details', { open: mo[khoa], ontoggle: (e) => { mo[khoa] = e.target.open; } },
     h('summary', {}, tieuDe), h('div', { class: 'ds' }, noiDung));
   return [
-    h('h2', { style: 'margin:0' }, 'Lượng từng pha tại M'),
+    h('h2', { style: 'margin:0' }, 'Pha và chất tại M'),
+    coSo && h('h3', { style: 'margin:0' }, '1. Theo pha'),
     bangKetQua(giai, n),
     coSo && !giai.coTong && h('p', { class: 'phu' }, 'Chưa nhập tổng lượng nên app tính cho 100 g, số ra cũng chính là % khối lượng của từng pha.'),
+    coKq(th) && khoiChatCheo(th, chat, n, dv),
     coSo && giai.length > 1 && h('div', { class: 'ds' }, h('h3', { style: 'margin:0' }, 'Lời giải và hình vẽ cho'),
       nhomChon(giai.map((x) => [x.khoa, x.ten]), th.khoa, khiDoiTab, 'Trường hợp')),
     coSo && h('div', { class: 'lam-tron' },

@@ -5,11 +5,13 @@ import { hoiChu, thongBao } from '../giao-dien/hop-thoai.js';
 import { app } from '../ung-dung.js';
 import { bangTheoNhietDo, soNhietDo, tenHe, vietNhietDo } from '../du-lieu/he.js';
 import { dungLop, khoaDinh, tamGiacCua } from '../du-lieu/gian-do.js';
+import { KHOI_LUONG } from '../tinh/don-vi.js';
 import { lamTron, vietNguyen, vietSo } from '../tinh/lam-tron.js';
 import { moTa, nhietDo, trangThai } from '../tinh/mo-ta.js';
 import { PhanSo } from '../tinh/phan-so.js';
 import { phaDonBay3 } from '../tinh/pha-don-bay.js';
 import { phaTai3 } from '../tinh/pha-3ct.js';
+import { giaiDonBay } from '../tinh/don-bay.js';
 import { sangThanhPhan, sangXY, TEN_KIEU } from '../tinh/toa-do.js';
 import { xacDinh } from '../tinh/vung.js';
 import { timDoiTuong, tpCua } from '../ve/canh.js';
@@ -75,6 +77,18 @@ export function taoHinh3({ he, g }) {
     },
     chuRe: (d, mt) => ['A', 'B', 'W'].map((k) => `${vietSo(mt.tp?.[k] ?? d.tp[k], n())} % ${du.chat[k].ten}`).join(', '),
     coLop: (chon) => !!du.lop[chon.lop],
+    /** Lượng từng pha tại chỗ đang rê trong một vùng, mỗi pha một dòng. tl = { so, dv } hoặc null (tính cho 100 g). */
+    reThem(d, tl) {
+      if (d.loai !== 'vung') return [];
+      const lop = du.lop[d.lop];
+      const P = (x) => PhanSo.tao(lamTron(x, 6));
+      const M = { A: P(d.tp.A), B: P(d.tp.B), W: PhanSo.TRAM.tru(P(d.tp.A)).tru(P(d.tp.B)) };
+      const [th] = phaTai3(lop.dn, lop.ran, M, saiSo());
+      if (!th?.pha.length) return [];
+      const dv = tl ? tl.dv : 'g';
+      const kq = giaiDonBay({ M, chat: Object.entries(du.chat).map(([k, c]) => ({ k, ten: c.ten })), pha: phaDonBay3(lop, th, du.chat.W.mau), tong: tl ? tl.so : '100', dv: KHOI_LUONG[dv].ten, n: n(), cach: 'hien' });
+      return kq.loi ? [] : kq.pha.map((p) => `${p.goi}: ${p.m.chuoi(n())} ${KHOI_LUONG[dv].ten}`);
+    },
 
     /** Các trường hợp cần chia lượng tại M: mỗi nhiệt độ đang vẽ một trường hợp. */
     truongHop() {
@@ -126,7 +140,7 @@ export function taoHinh3({ he, g }) {
     /** Đổi loại tam giác, tỉ lệ, góc vuông, vị trí đỉnh mà vẫn nhìn đúng chỗ đang phóng. */
     doiHinh(doi, kn) {
       const giua = sangThanhPhan(tg, kn.tamThat);
-      for (const k of ['kieu', 'tiLe', 'gocVuong']) if (doi[k] !== undefined) g.tamGiac[k] = doi[k];
+      for (const k of ['kieu', 'gocVuong']) if (doi[k] !== undefined) g.tamGiac[k] = doi[k];
       if (doi.dinh) g.dinh[khoaDinh(g.tamGiac)] = doi.dinh;
       tg = tamGiacCua(g);
       if (kn.tam) kn.tam = sangXY(tg, giua);

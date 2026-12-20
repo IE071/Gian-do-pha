@@ -37,9 +37,8 @@ Mỗi giai đoạn xong: chạy test, cập nhật CLAUDE.md và file này, comm
 - Ra đề ngẫu nhiên từ số liệu đã nhập, người dùng giải, app chấm và chỉ sai ở bước nào.
 
 ## Quyết định của người dùng
-- Loại tam giác: đều (mặc định, theo giáo trình), cân, vuông cân, đổi qua lại trên cùng số liệu. Chọn được chất ở từng đỉnh.
-- Mặc định đều và cân: dưới trái nước, dưới phải muối A, đỉnh trên muối B. Vuông cân: góc vuông là một trong hai muối (mặc định dưới trái, muối A), nước ở trên; chọn được góc vuông dưới phải.
-- Tam giác cân: cao bằng đáy, có thanh chỉnh tỉ lệ 0,4 đến 1,6.
+- Loại tam giác: đều (mặc định, theo giáo trình) và vuông cân, đổi qua lại trên cùng số liệu. Chọn được chất ở từng đỉnh.
+- Mặc định tam giác đều: dưới trái nước, dưới phải muối A, đỉnh trên muối B. Vuông cân: góc vuông là một trong hai muối (mặc định dưới trái, muối A), nước ở trên; chọn được góc vuông dưới phải.
 - Nối hai điểm số liệu bằng đoạn thẳng.
 
 ## Quy ước đã duyệt trong kế hoạch
@@ -104,7 +103,7 @@ Vẽ và màn hình
 Test: số giả có dạng eutecti đơn giản, hydrat không bền kèm độ tan giảm theo nhiệt độ, hydrat bền; đòn bẩy 2 và 3 pha ở cả hai chế độ làm tròn.
 
 ## Việc kế tiếp
-- Chờ người dùng thử Phần 1 của đợt 4 phần. Được đồng ý thì làm Phần 2 (kế hoạch ngắn trong plan mode trước).
+- Chờ người dùng thử Phần 2 của đợt 4 phần. Được đồng ý thì làm Phần 3 (kế hoạch ngắn trong plan mode trước).
 - Nhãn vùng quá hẹp nằm ngoài vùng, có dây dẫn; khi có đòn bẩy, nhãn có thể nằm trên đoạn đòn bẩy (chữ có viền trắng nên vẫn đọc được). Người dùng kéo nhãn được.
 
 ## Đang chờ người dùng (không bắt buộc)
@@ -231,13 +230,14 @@ Quy tắc đợt: kế hoạch ngắn trong plan mode trước khi sửa. Mọi 
 - Kéo phần chia vùng toàn rắn của Phần 2 lên làm trước: đường đứt chia tam giác (muối kép nối đỉnh muối B, và đỉnh A nếu phía A có hydrat), đỉnh muối khan hình thức (có ghi chú), tên vùng "Vùng toàn rắn (…)", lượng từng chất rắn tại M bằng đòn bẩy, bài tập cũng dùng. Hai phía đều có hydrat mà không có muối kép thì không chia, nói rõ. Chưa có công tắc bật/tắt đường đứt.
 - 50 °C, M (64,46; 29,54), 100 kg: K₂SO₄ 49,96 + leonit 30,53 + MgSO₄ 19,51 kg (bảng ghi leonit 47,5; 32,85). Tổng 315 test đạt.
 
-### Phần 2 (chưa làm, phần chia vùng rắn đã làm ở bản 3.1): hiển thị pha và chất, đường phụ, đổi tên điểm, bỏ tam giác cân
-- Rê chuột hoặc chạm điểm hệ thì hiện ba khối: theo pha (khối lượng, % cả hệ); theo chất (K₂SO₄, MgSO₄, H₂O); bảng chéo pha × chất (tổng hàng khớp khối 1, tổng cột khớp khối 2, lệch quá dung sai thì báo; đổi g/kg/tấn). Vùng toàn rắn hiện tên các pha rắn và thành phần theo chất. Tên vùng: "vùng 1 pha (chưa bão hòa)", "vùng rắn + lỏng (K₂SO₄)", "vùng 3 pha (K₂SO₄ + senit + dung dịch P)", "vùng toàn rắn (K₂SO₄ + senit)".
-- App tự chia vùng toàn rắn thành tam giác theo bảng pha rắn từng nhiệt độ, nét đứt, có công tắc; pha tham chiếu không dùng để chia. 25 °C: K₂SO₄–senit–MgSO₄ và senit–epsomit–MgSO₄. Đỉnh MgSO₄ khan chỉ là đầu mút hình thức, ghi chú khi rê; nung epsomit đi dọc cạnh epsomit–MgSO₄. Hệ trong vùng toàn rắn: tìm tam giác chứa, tính từng pha bằng tọa độ trọng tâm, ghi rõ pha hình thức.
-- "Đường phụ" người dùng thêm/xóa/đổi tên, nối hai điểm bất kỳ, nét đứt, chọn màu, lưu cùng giản đồ.
-- Đổi tên mọi điểm (điểm dung dịch, pha rắn, đỉnh, điểm hệ, điểm trong bài) bằng bấm đúp hoặc mục "đổi tên". Có "tên theo sách" (a, P, E, b, A1, A2...) đặt hàng loạt và "về tên mặc định". Tên lưu cùng giản đồ, theo file xuất/nhập; lời giải, chú thích dùng tên hiện tại.
-- Bỏ tam giác "cân" khỏi giao diện, mã, test, tài liệu. Giản đồ đã lưu loại cân: chuyển sang vuông cân, báo một dòng.
-- Test: A4 = 42 % K₂SO₄, 10,5 % MgSO₄ ở 25 °C, 19,05 kg, trong tam giác K₂SO₄–senit–P: K₂SO₄ ≈ 5,93 kg, senit ≈ 2,01 kg, dung dịch P ≈ 11,11 kg; chất K₂SO₄ 8,00 kg (42,0 %), MgSO₄ 2,00 kg (10,5 %), H₂O ≈ 9,05 kg (47,5 %); bảng chéo khớp. Điểm vùng toàn rắn 25 °C có tên pha và thành phần chất. Nét đứt senit–MgSO₄ ở 25 °C bật/tắt được. Đổi tên, lưu, xuất, nhập: giữ tên. Mở giản đồ loại cân: thành vuông cân.
+### Phần 2 đã làm (20/12/2026, chờ người dùng thử)
+- Tại điểm M: khối "Pha và chất" gồm theo pha, theo chất, bảng chéo (`bangCheo` trong `tinh/don-bay.js`, báo khi lệch quá nửa đơn vị chữ số cuối). Rê chuột: khung nhỏ cạnh chuột có tên vùng và lượng từng pha.
+- Tên vùng: "Vùng 1 pha (chưa bão hòa)", "Vùng rắn + lỏng (…)", "Vùng 3 pha (… + dung dịch P)", "Vùng toàn rắn (…)". Tên khoáng của K₂SO₄·MgSO₄·6H₂O đổi từ "schoenit" sang "senit".
+- Công tắc đường chia vùng rắn; "đường phụ" thêm, xóa, đổi tên, chọn màu (chỉ hệ 3 cấu tử).
+- Đổi tên điểm: bấm đúp hoặc mục "Tên điểm"; "Đặt tên theo sách"; "Bỏ hết tên đã đặt". Lưu ở `g.tenDiem` (`g.ten` là tên giản đồ). Bộ tính giữ tên mặc định, `doiChu` thay lúc hiện (`tinh/ten-diem.js`, `man/ten-va-duong.js`). Đổi hệ mà chưa bấm Lưu thì tên mất.
+- Bỏ tam giác cân; giản đồ cũ loại này mở ra vuông cân, có thông báo.
+- Test `test/hien-thi.test.js` (bộ IUPAC, dung sai ±0,02 kg). Tổng 321 đạt. Hệ 2 cấu tử giữ tên vùng cũ. Chưa xem trên app: bài tập sau khi đổi tên, giao diện điện thoại.
+
 
 ### Phần 3 (chưa làm): điều kiện dừng thống nhất
 - Bay hơi, pha loãng: điểm chạy trên tia từ đỉnh H₂O qua điểm đầu. Thêm một muối: về đỉnh muối đó. Trộn: trên đoạn nối. Đổi nhiệt độ: điểm đứng yên, vùng đổi.

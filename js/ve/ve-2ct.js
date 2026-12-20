@@ -6,6 +6,7 @@ import { sangHinh } from '../tinh/truc-2ct.js';
 import { tenBaPha, tenVung2 } from '../tinh/mo-ta-2ct.js';
 import { KHOA_NUOC } from '../tinh/vung.js';
 import { dsVach, taoDoi2 } from './canh-2ct.js';
+import { khoaDiemSo, khoaRan } from '../tinh/ten-diem.js';
 import { datNhan, duongDi, gomNhan, MUC, NHAN, nhat, SO, toMau, veDonBay, veDuong, veM, veSoc, veTron } from './nen-ve.js';
 import { veTruc } from './truc.js';
 
@@ -18,7 +19,7 @@ export const toVung2 = (v, lop, chat, ma) =>
  * tuy: như veGianDo của hệ 3 cấu tử; M là { a, T }, donBay và duong có vị trí { a, T }; moc, mocA: số cần ghi đậm trên trục nhiệt độ và trục %.
  * Trả về { cacLop: [SVG], nhan: Map khóa → nhãn đã đặt }.
  */
-export function veGianDo2({ tr, kn, khung, lop, chat, tranh = [] }, { luoi = true, nhan = true, coChu = 13, nhanKeo = {}, chon = null, M = null, donBay = null, duong: duongBai = null, moc = [], mocA = [], ma = 'soc', nhanCu = null }) {
+export function veGianDo2({ tr, kn, khung, lop, chat, tranh = [] }, { luoi = true, nhan = true, coChu = 13, nhanKeo = {}, chon = null, M = null, donBay = null, duong: duongBai = null, moc = [], mocA = [], ma = 'soc', nhanCu = null, tenDiem: dat = {}, doiTen }) {
   const doi = taoDoi2(tr, kn);
   const { gd, ran } = lop;
   const { o } = kn;
@@ -87,10 +88,14 @@ export function veGianDo2({ tr, kn, khung, lop, chat, tranh = [] }, { luoi = tru
   }
 
   // Nhãn
-  const { ds, them } = gomNhan({ kn, coChu, nhanKeo });
+  const { ds, them } = gomNhan({ kn, coChu, nhanKeo, doiTen });
   if (qM && trongO(qM)) {
     cham.push({ ...qM, r: 8 });
     them('M', 'M', qM, { dam: true, co: coChu + 1, uuTien: 95 });
+  }
+  for (const d of gd.diem) {
+    const t = d.pha.length === 2 ? null : dat[khoaDiemSo(d)];
+    if (t && trongO(doi(d))) them(`diem-${d.a}-${d.T}`, t, doi(d), { dam: true, uuTien: 88 });
   }
   for (const d of dd.diem) {
     if (!trongO(d.q)) continue;
@@ -100,7 +105,7 @@ export function veGianDo2({ tr, kn, khung, lop, chat, tranh = [] }, { luoi = tru
   for (const d of db.diem) {
     if (!trongO(d.q)) continue;
     cham.push({ ...d.q, r: 7 });
-    if (!(nhan && /^[EP]/.test(d.ky))) them(`db-${d.ky}`, d.ky, d.q, { dam: true, uuTien: 94 });
+    if (!(nhan && gd.baPha.some((b) => tenBaPha(gd, b) === d.ky))) them(`db-${d.ky}`, d.ky, d.q, { dam: true, uuTien: 94 });
   }
   if (nhan) {
     for (const b of gd.baPha) {
@@ -112,7 +117,7 @@ export function veGianDo2({ tr, kn, khung, lop, chat, tranh = [] }, { luoi = tru
       const q = doi({ a: v.a, T: v.den });
       const chan = doi({ a: v.a, T: v.tu });
       const y = Math.max(q.y, o.y0 + coChu);
-      if (trongO({ x: q.x, y }) && chan.y > y) them(`ran-${v.pha}`, ran.get(v.pha).kyHieu, { x: q.x, y: Math.min(y + 14, chan.y) }, { uuTien: 80, huong: [0, 180, 22, 157, -22, -157, -67, -112, -90] });
+      if (trongO({ x: q.x, y }) && chan.y > y) them(`ran-${v.pha}`, dat[khoaRan(v.pha)] || ran.get(v.pha).kyHieu, { x: q.x, y: Math.min(y + 14, chan.y) }, { uuTien: 80, huong: [0, 180, 22, 157, -22, -157, -67, -112, -90] });
     }
     for (const v of gd.vung) {
       const khoa = `vung-${v.khoa}`;

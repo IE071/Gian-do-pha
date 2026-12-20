@@ -1,8 +1,8 @@
-// Đổi thành phần (% khối lượng) sang tọa độ phẳng và ngược lại cho ba loại tam giác.
+// Đổi thành phần (% khối lượng) sang tọa độ phẳng và ngược lại cho hai loại tam giác.
 // Cạnh đáy luôn dài 100, x hướng sang phải, y hướng lên trên.
 // Ba vị trí đỉnh: trai (dưới trái), phai (dưới phải), tren (trên). Ba chất: A, B, W (nước).
 
-export const TEN_KIEU = { deu: 'Đều', can: 'Cân', vuong: 'Vuông cân' };
+export const TEN_KIEU = { deu: 'Đều', vuong: 'Vuông cân' };
 export const TEN_VI_TRI = { trai: 'Dưới trái', phai: 'Dưới phải', tren: 'Đỉnh trên' };
 
 const NUOC_TRAI = { trai: 'W', phai: 'A', tren: 'B' };
@@ -12,11 +12,11 @@ const MUOI_TRAI = { trai: 'A', phai: 'B', tren: 'W' };
 export const dinhMacDinh = (kieu, gocVuong = 'trai') =>
   kieu === 'vuong' && gocVuong === 'trai' ? MUOI_TRAI : NUOC_TRAI;
 
-/** kieu: deu | can | vuong; tiLe: cao/đáy của tam giác cân; gocVuong: trai | phai. */
-export function taoTamGiac({ kieu = 'deu', tiLe = 1, gocVuong = 'trai', dinh } = {}) {
-  const cao = kieu === 'deu' ? 50 * Math.sqrt(3) : kieu === 'can' ? 100 * tiLe : 100;
+/** kieu: deu | vuong; gocVuong: trai | phai. */
+export function taoTamGiac({ kieu = 'deu', gocVuong = 'trai', dinh } = {}) {
+  const cao = kieu === 'deu' ? 50 * Math.sqrt(3) : 100;
   const xDinh = kieu !== 'vuong' ? 50 : gocVuong === 'phai' ? 100 : 0;
-  return { kieu, tiLe, gocVuong, cao, xDinh, dinh: { ...(dinh || dinhMacDinh(kieu, gocVuong)) } };
+  return { kieu, gocVuong, cao, xDinh, dinh: { ...(dinh || dinhMacDinh(kieu, gocVuong)) } };
 }
 
 /** { A, B, W } (số thực, tổng 100) → { x, y }. */

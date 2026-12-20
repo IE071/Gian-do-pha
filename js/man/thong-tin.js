@@ -138,10 +138,5 @@ export function khoiKieuHinh({ tamGiac, dinh, luoi, nhan, coNhanKeo, chat, khiDo
       oNhap(TEN_VI_TRI[vt], luaChon(['W', 'A', 'B'].map((k) => [k, chat[k].ten]), dinh[vt], (k) => doiCho(vt, k)))))),
     tamGiac.kieu === 'vuong' && h('div', {}, h('h3', {}, 'Góc vuông nằm ở'),
       nhomChon([['trai', 'Dưới trái'], ['phai', 'Dưới phải']], tamGiac.gocVuong, (v) => khiDoi({ gocVuong: v }), 'Góc vuông')),
-    tamGiac.kieu === 'can' && h('label', { class: 'o' }, h('span', {}, `Chiều cao so với cạnh đáy: ${vietSo(tamGiac.tiLe, 2)}`),
-      h('input', { type: 'range', min: 0.4, max: 1.6, step: 0.05, value: tamGiac.tiLe, oninput: (e) => {
-        e.target.previousSibling.textContent = `Chiều cao so với cạnh đáy: ${vietSo(e.target.value, 2)}`;
-        khiDoi({ tiLe: Number(e.target.value) }, true);
-      } })),
     khoiLuoiNhan({ luoi, nhan, coNhanKeo, khiDoi }));
 }

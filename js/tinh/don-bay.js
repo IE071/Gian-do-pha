@@ -51,6 +51,25 @@ export function vietGon(x, n) {
  * theo: chất muốn dùng để đo đoạn, null là để app chọn.
  * Trả về { loi } hoặc { buoc: [{ ten, giai, dong, bang }], pha: [{ ...pha, m, chat: { A, B, W } }], canBang, K, do, M, tong }.
  */
+/**
+ * Bảng chéo pha × chất của một kết quả giaiDonBay: mỗi pha chứa bao nhiêu mỗi chất.
+ * { hang: [{ p, o: [PhanSo theo thứ tự chat], tong }], theoChat: [lượng từng chất trong cả hệ], tongCot, lech }.
+ * lech: tổng cột không khớp lượng từng chất, hoặc tổng hàng không khớp lượng pha, quá nửa đơn vị của chữ số cuối đang hiện.
+ */
+export function bangCheo(kq, chat, n = 2) {
+  const cong = (ds) => ds.reduce((t, x) => t.cong(x), PhanSo.KHONG);
+  const hang = kq.pha.map((p) => {
+    const o = chat.map((c) => p.m.nhan(p.tp[c.k]).chia(100));
+    return { p, o, tong: cong(o) };
+  });
+  const theoChat = chat.map((c) => kq.tong.nhan(kq.M.tp[c.k]).chia(100));
+  const tongCot = chat.map((_, j) => cong(hang.map((h) => h.o[j])));
+  const dungSai = PhanSo.tao(`5e-${n + 1}`);
+  const qua = (x, y) => x.tru(y).triTuyetDoi().soVoi(dungSai) > 0;
+  const lech = tongCot.some((x, j) => qua(x, theoChat[j])) || hang.some((h) => qua(h.tong, h.p.m));
+  return { hang, theoChat, tongCot, lech };
+}
+
 export function giaiDonBay({ M: M0, chat, pha: pha0, tong, dv = 'g', n = 2, cach = 'hien', theo = null }) {
   const tronBuoc = cach === 'buoc';
   const lam = tronBuoc ? (x) => x.lamTron(n) : (x) => x;

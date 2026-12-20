@@ -8,6 +8,7 @@ const TEP = [
   'vung',
   'du-lieu',
   'cau-truc',
+  'hien-thi',
   'vung-2ct',
   'du-lieu-2ct',
   'don-bay',

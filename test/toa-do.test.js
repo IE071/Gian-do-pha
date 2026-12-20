@@ -4,8 +4,6 @@ import { catDoan, catDaGiac, dienTich, trongDaGiac, choRongNhat, chieuLenDoan } 
 
 const MOI_KIEU = [
   taoTamGiac(),
-  taoTamGiac({ kieu: 'can' }),
-  taoTamGiac({ kieu: 'can', tiLe: 0.5 }),
   taoTamGiac({ kieu: 'vuong' }),
   taoTamGiac({ kieu: 'vuong', gocVuong: 'phai' }),
   taoTamGiac({ kieu: 'deu', dinh: { trai: 'B', phai: 'W', tren: 'A' } }),
@@ -17,11 +15,6 @@ nhom('tọa độ', () => {
     const p = sangXY(taoTamGiac(), P);
     gan(p.x, 35);
     gan(p.y, 15 * Math.sqrt(3));
-  });
-  test('tam giác cân cao bằng đáy: y = %B', () => {
-    const p = sangXY(taoTamGiac({ kieu: 'can' }), P);
-    gan(p.x, 35);
-    gan(p.y, 30);
   });
   test('vuông cân, góc vuông dưới trái là muối A: x = %B, y = %H2O', () => {
     bang(sangXY(taoTamGiac({ kieu: 'vuong' }), P), { x: 30, y: 50 });

@@ -159,7 +159,7 @@ nhom('vùng toàn rắn: chia tam giác và gọi tên chất rắn', () => {
     gan(64.46 - leonit * r.ran.get(LEO).tp.A.so() / 100, 49.96, 0.01);
     gan(29.54 - leonit * r.ran.get(LEO).tp.B.so() / 100, 19.54, 0.01);
     const t = trangThai({ ...r, dn: r.dangNhiet, nhietDo: '50' }, { a: 64.46, b: 29.54 }, 0.005);
-    dung(t.tieuDe === 'Vùng toàn rắn (K₂SO₄ + K₂SO₄·MgSO₄·4H₂O + MgSO₄)' && /hình thức/.test(t.yNghia), `${t.tieuDe} | ${t.yNghia}`);
+    dung(t.tieuDe === 'Vùng toàn rắn (K₂SO₄ + leonit + MgSO₄)' && /hình thức/.test(t.yNghia), `${t.tieuDe} | ${t.yNghia}`);
   });
 });
 

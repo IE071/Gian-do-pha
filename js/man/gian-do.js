@@ -10,6 +10,8 @@ import { giaiDonBay } from '../tinh/don-bay.js';
 import { KHOI_LUONG } from '../tinh/don-vi.js';
 import { docSo, vietNguyen } from '../tinh/lam-tron.js';
 import { PhanSo } from '../tinh/phan-so.js';
+import { bangTen, doiChu, khoaBai, khoaCua, khoaRan, tenTheoSach } from '../tinh/ten-diem.js';
+import { doiTenTrong, dsDiemNoi, khoiDuongPhu } from './ten-va-duong.js';
 import { KhungNhin } from '../ve/khung-nhin.js';
 import { ganCuChi } from '../ve/cu-chi.js';
 import { khoiChuThich, khoiThongTin, tongHopLe } from './thong-tin.js';
@@ -26,7 +28,7 @@ function layPhien(heId, bangId) {
   const he = app.timHe(heId) || app.timHe(cu.heId) || app.he[0] || null;
   const giu = he && he.id === cu.heId;
   const g = { ...cu, gianDoId: giu ? app.caiDat.phien?.gianDoId || null : null, heId: he?.id || '' };
-  if (!giu) Object.assign(g, { bangId: [null, null], M: null, nhanKeo: {}, nhin: { tam: null, phong: 1 }, bai: null });
+  if (!giu) Object.assign(g, { bangId: [null, null], M: null, nhanKeo: {}, nhin: { tam: null, phong: 1 }, bai: null, tenDiem: {}, duongPhu: [], duongChia: true });
   if (bangId) g.bangId = [bangId, g.bangId[1] === bangId ? null : g.bangId[1]];
   return { he, g };
 }
@@ -38,6 +40,7 @@ export function manGianDo(heId, bangId) {
       h('p', {}, 'Thêm một hệ và nhập bảng độ tan trước, giản đồ sẽ vẽ từ bảng đó.'),
       h('button', { type: 'button', class: 'nut chinh', onclick: themHe }, bieuTuong('cong', 18), 'Thêm hệ mới')));
   }
+  if (app.caiDat.phien?.tamGiac?.kieu === 'can') thongBao('Loại tam giác cân đã bỏ, giản đồ này chuyển sang vuông cân. Số liệu không đổi.');
   const hinh = (laHai(he) ? taoHinh2 : taoHinh3)({ he, g });
   const n = () => app.caiDat.soChuSo;
   const kn = new KhungNhin();
@@ -50,12 +53,15 @@ export function manGianDo(heId, bangId) {
   let bai = null; // lời giải bài tập đang hiện: { kq } hoặc { loi }
   let chonDB = 0; // đòn bẩy nào của bài đang vẽ lên giản đồ
   const moBai = {};
+  const lops = () => (hinh.hai ? (hinh.du.lop ? [hinh.du.lop] : []) : hinh.du.lop);
+  /** Thay tên mặc định bằng tên người dùng đặt, cho mọi chữ sắp hiện. */
+  const thayTen = () => doiChu(bangTen(g.tenDiem, lops(), hinh.hai));
 
   const svg = s('svg', { class: 'hinh', tabindex: 0, role: 'img', 'aria-label': `Giản đồ ${tenHe(he)}` });
   const re = h('div', { class: 'gd-re', hidden: true });
   const bao = h('div', { class: 'gd-bao', hidden: true });
   const thanh = h('div', { class: 'gd-thanh' });
-  const cot = { tt: h('section', {}), lg: h('section', { class: 'lg', hidden: true }), td: h('section', {}), bt: h('section', { class: 'lg bt' }), ct: h('section', {}), kh: h('details', {}), sl: h('section', {}) };
+  const cot = { tt: h('section', {}), dt: h('details', {}), dp: h('details', {}), lg: h('section', { class: 'lg', hidden: true }), td: h('section', {}), bt: h('section', { class: 'lg bt' }), ct: h('section', {}), kh: h('details', {}), sl: h('section', {}) };
   const khungVe = h('div', { class: `gd-ve${hinh.hai ? ' hai' : ''}` }, svg, h('div', { class: 'gd-phong' },
     [['cong', 'Phóng to', () => phong(1.35)], ['tru', 'Thu nhỏ', () => phong(1 / 1.35)], ['vua', 'Vừa khung', () => { kn.vua(); ve(); luuPhien(); }]]
       .map(([b, t, f]) => h('button', { type: 'button', class: 'nut tron', title: t, 'aria-label': t, onclick: f }, bieuTuong(b, 20)))), re, bao);
@@ -75,7 +81,9 @@ export function manGianDo(heId, bangId) {
     }
     const tl = tongHopLe(g.tongLuong);
     const dv = KHOI_LUONG[tl ? tl.dv : 'g'].ten;
-    giai = ds.map((th) => {
+    giai = ds.map((goc) => {
+      // Chất rắn đã đặt tên thì lời giải đòn bẩy gọi nó bằng tên đó.
+      const th = { ...goc, pha: goc.pha.map((p) => (p.loai === 'R' && g.tenDiem[khoaRan(p.khoa)] ? { ...p, ky: g.tenDiem[khoaRan(p.khoa)] } : p)) };
       if (!th.pha.length) return { ...th, kq: null, dung: null, ve: null };
       const de = { M: th.M, chat: chatGiai(), pha: th.pha, tong: tl ? tl.so : '100', dv, n: n(), theo: g.theo };
       const kq = giaiDonBay({ ...de, cach: app.caiDat.lamTron });
@@ -107,7 +115,7 @@ export function manGianDo(heId, bangId) {
   }
   const dangBai = () => !!bai?.kq && !bai.kq.khongDuoc;
   const tuyVe = () => {
-    const chung = { luoi: g.luoi, nhan: g.nhan, nhanKeo: g.nhanKeo };
+    const chung = { luoi: g.luoi, nhan: g.nhan, nhanKeo: g.nhanKeo, tenDiem: g.tenDiem, doiTen: thayTen(), duongChia: g.duongChia, duongPhu: g.duongPhu };
     const hb = dangBai() ? hinhBai(bai, hinh.hai, chonDB, n()) : null;
     return hb ? { ...chung, donBay: hb.donBay, duong: hb.duong, mocA: hb.mocA, mocT: hb.mocT } : { ...chung, donBay: dangXem()?.ve || null, mocA: mocA() };
   };
@@ -142,7 +150,76 @@ export function manGianDo(heId, bangId) {
     veThongTin();
     veLoiGiai();
     veFormM();
+    veTenDiem();
+    veDuongPhu();
     luuPhien();
+  }
+
+  // ---- Tên điểm và đường phụ
+  const tenDaDoi = () => { tinhGiai(); veTatCa(); luuPhien(); };
+  async function doiTenDiem(khoa, macDinh) {
+    const moi = await hoiChu('Đổi tên điểm', `Tên mới cho ${macDinh}`, g.tenDiem[khoa] || '');
+    if (!moi) return;
+    g.tenDiem = { ...g.tenDiem, [khoa]: moi };
+    tenDaDoi();
+  }
+  /** Các điểm của bài đang hiện: [{ ky }]. */
+  const diemBai = () => (dangBai() ? bai.kq.hinh.diem : []);
+  function veTenDiem() {
+    const khoa = chon && hinh.coLop(chon) ? khoaCua(chon) : null;
+    const dangMo = cot.dt.open;
+    const nut = (chu, viec) => h('button', { type: 'button', class: 'nut nho', onclick: viec }, chu);
+    const tenCua = (ky) => g.tenDiem[khoaBai(ky)] || ky;
+    thay(cot.dt, h('summary', {}, 'Tên điểm'), h('div', { class: 'ds' },
+      h('p', { class: 'phu', style: 'margin:0' }, 'Bấm đúp vào một điểm trên hình để đổi tên. Tên được lưu cùng giản đồ (nhớ bấm Lưu).'),
+      khoa && h('div', { class: 'hang-nut' },
+        nut(`Đổi tên ${g.tenDiem[khoa] ? `"${g.tenDiem[khoa]}"` : khoa === 'M' ? 'điểm M' : 'điểm đang chọn'}`, () => doiTenDiem(khoa, khoa === 'M' ? 'điểm M' : 'điểm đang chọn')),
+        g.tenDiem[khoa] && nut('Về tên mặc định', () => { const { [khoa]: _, ...con } = g.tenDiem; g.tenDiem = con; tenDaDoi(); })),
+      diemBai().length > 0 && h('div', { class: 'hang-nut' }, h('span', {}, 'Điểm trong bài:'),
+        diemBai().map((d) => nut(tenCua(d.ky), () => doiTenDiem(khoaBai(d.ky), d.ky)))),
+      h('div', { class: 'hang-nut' },
+        nut('Đặt tên theo sách', () => { g.tenDiem = { ...g.tenDiem, ...tenTheoSach(lops(), hinh.hai, diemBai()) }; tenDaDoi(); }),
+        Object.keys(g.tenDiem).length > 0 && nut('Bỏ hết tên đã đặt', () => { g.tenDiem = {}; tenDaDoi(); }))));
+    cot.dt.open = dangMo;
+  }
+  function veDuongPhu() {
+    cot.dp.hidden = hinh.hai || !hinh.coHinh;
+    if (cot.dp.hidden) return;
+    const dangMo = cot.dp.open;
+    thay(cot.dp, h('summary', {}, 'Đường phụ và đường chia'), khoiDuongPhu({
+      diem: dsDiemNoi({ lops: lops(), chat: hinh.du.chat, ten: g.tenDiem, M: g.M }), duongPhu: g.duongPhu, duongChia: g.duongChia,
+      khiDoi: (doi) => { Object.assign(g, doi); ve(); veDuongPhu(); luuPhien(); },
+      khiSuaTen: (cu) => hoiChu('Đổi tên đường', 'Tên đường', cu),
+    }));
+    cot.dp.open = dangMo;
+  }
+  /** Tự nhận bấm đúp: hình được vẽ lại sau lần bấm đầu nên sự kiện dblclick của trình duyệt không đáng tin. */
+  let bamTruoc = null;
+  const bamDup = (q) => {
+    const cu = bamTruoc;
+    bamTruoc = { ...q, luc: Date.now() };
+    if (!cu || bamTruoc.luc - cu.luc > 450 || Math.hypot(q.x - cu.x, q.y - cu.y) > 12) return false;
+    bamTruoc = null;
+    return true;
+  };
+  function doiTenTai(q) {
+    for (const x of nhanDat.values()) {
+      if (q.x < x.hop.x0 - 5 || q.x > x.hop.x1 + 5 || q.y < x.hop.y0 - 5 || q.y > x.hop.y1 + 5) continue;
+      if (x.khoa === 'M') return doiTenDiem('M', 'điểm M');
+      const bai2 = /^(?:dd|db)-(.+)$/.exec(x.khoa);
+      if (bai2) {
+        // Nhãn mang tên mặc định của app, trừ chất rắn đã đặt tên thì nhãn đòn bẩy là chính tên đó.
+        const ran = Object.entries(g.tenDiem).find(([k, t]) => k.startsWith('ran:') && t === bai2[1]);
+        return doiTenDiem(ran ? ran[0] : khoaBai(bai2[1]), bai2[1]);
+      }
+      const ran = /^(?:ran|tc)-(.+)$/.exec(x.khoa);
+      if (ran) return doiTenDiem(khoaRan(ran[1]), 'chất rắn này');
+    }
+    const d = hinh.tim(q, kn, false);
+    const k = d && khoaCua(d);
+    // Trong vùng thì hai lần bấm đã đặt M đúng chỗ đó, nên là đổi tên điểm M.
+    if (k) return doiTenDiem(k, k === 'M' ? 'điểm M' : 'điểm này');
+    return undefined;
   }
 
   ganCuChi(svg, {
@@ -169,6 +246,10 @@ export function manGianDo(heId, bangId) {
     xong: () => { ve(); luuPhien(); veKieuHinh(); },
     vua: () => kn.vua(),
     cham: (q, camUng) => {
+      if (bamDup(q)) {
+        doiTenTai(q);
+        return;
+      }
       const d = hinh.tim(q, kn, camUng);
       chon = d;
       if (d?.loai === 'vung') {
@@ -179,6 +260,7 @@ export function manGianDo(heId, bangId) {
       }
       ve();
       veThongTin();
+      veTenDiem();
       luuPhien();
     },
     re: (q) => {
@@ -188,7 +270,8 @@ export function manGianDo(heId, bangId) {
         return;
       }
       const mt = hinh.giaiThich(d);
-      thay(re, h('strong', {}, mt.tieuDe), h('div', { class: 'so' }, hinh.chuRe(d, mt)));
+      thay(re, h('strong', {}, mt.tieuDe), h('div', { class: 'so' }, hinh.chuRe(d, mt)), hinh.reThem(d, tongHopLe(g.tongLuong)).map((x) => h('div', { class: 'so' }, x)));
+      doiTenTrong(re, thayTen());
       re.hidden = false;
       re.style.left = `${Math.min(q.x + 14, khung.x1 - re.offsetWidth - 4)}px`;
       re.style.top = `${q.y + 16 + re.offsetHeight > khung.y1 ? q.y - re.offsetHeight - 10 : q.y + 16}px`;
@@ -234,6 +317,11 @@ export function manGianDo(heId, bangId) {
         khiDatM: () => { hinh.datM(chon); chon = hinh.chonM(); doiM(); } })
       : h('div', {}, h('h2', {}, 'Đọc giản đồ'), h('p', { class: 'phu', style: 'margin:0' },
         'Chạm vào một điểm, một đường hoặc một vùng để xem đó là gì, thành phần bao nhiêu, gồm những pha nào. Chạm vào vùng thì đặt điểm M ở đó và giải đòn bẩy.')));
+    const k = chon && khoaCua(chon);
+    const f = thayTen();
+    doiTenTrong(cot.tt, f);
+    // Điểm không có tên mặc định thì tiêu đề không chứa tên, nên ghi thêm tên đã đặt.
+    if (k && k !== 'M' && g.tenDiem[k]) cot.tt.querySelector('h2')?.append(` (${g.tenDiem[k]})`);
   }
 
   function veLoiGiai() {
@@ -245,6 +333,7 @@ export function manGianDo(heId, bangId) {
       khiDoiLamTron: async (doi) => { await app.luuCaiDat(doi); tinhGiai(); tinhBai(); veTatCa(); },
       khiDoiTheo: (k) => { g.theo = k; tinhGiai(); veLoiGiai(); ve(); luuPhien(); },
     }));
+    doiTenTrong(cot.lg, thayTen());
   }
 
   function veFormM() {
@@ -273,7 +362,7 @@ export function manGianDo(heId, bangId) {
   function veBaiTap() {
     cot.bt.hidden = !hinh.coHinh;
     if (!hinh.coHinh) return;
-    const veLai = () => { veBaiTap(); veLoiGiai(); ve(); };
+    const veLai = () => { veBaiTap(); veLoiGiai(); veTenDiem(); ve(); };
     thay(cot.bt, khoiBaiTap({ du: hinh.du, laHai: hinh.hai, g, bai: g.bai, ketQua: bai, chonDB, n: n(), cach: app.caiDat.lamTron, mo: moBai,
       khiNhap: () => luuPhien(),
       khiDoi: (moi, giaiNgay) => {
@@ -292,6 +381,7 @@ export function manGianDo(heId, bangId) {
       khiChonDB: (i) => { chonDB = i; veBaiTap(); ve(); },
       khiDoiLamTron: async (doi) => { await app.luuCaiDat(doi); tinhGiai(); tinhBai(); veTatCa(); },
     }));
+    doiTenTrong(cot.bt, thayTen());
   }
 
   function veKieuHinh() {
@@ -327,13 +417,15 @@ export function manGianDo(heId, bangId) {
     veBaiTap();
     veKieuHinh();
     veSoLieu();
+    veTenDiem();
+    veDuongPhu();
     ve();
   }
 
   function xuatAnh() {
     const th = dangXem();
     const tomTat = th && g.M ? tomTatDonBay(th, { tenM: hinh.tenM(), dv: giai.dv, n: n() }) : '';
-    const ghiThem = dangBai() ? [`${tenDang(hinh.hai, g.bai.dang)}.`, `Đề bài: ${bai.kq.de}`, ...bai.kq.ketQua.slice(0, 4)] : tomTat ? [tomTat] : [];
+    const ghiThem = dangBai() ? [`${tenDang(hinh.hai, g.bai.dang)}.`, `Đề bài: ${bai.kq.de}`, ...bai.kq.ketQua.slice(0, 4)].map(thayTen()) : tomTat ? [thayTen()(tomTat)] : [];
     hopXuatAnh({ anh: hinh.anh(), ve: hinh.ve, kn, tuy: tuyVe(), ghiThem });
   }
 
@@ -354,7 +446,7 @@ export function manGianDo(heId, bangId) {
   chon = hinh.chonM();
   tinhGiai();
   tinhBai();
-  const el = h('div', { class: 'gd' }, thanh, khungVe, h('div', { class: 'gd-cot' }, cot.tt, cot.lg, cot.td, cot.bt, cot.ct, cot.kh, cot.sl));
+  const el = h('div', { class: 'gd' }, thanh, khungVe, h('div', { class: 'gd-cot' }, cot.tt, cot.lg, cot.td, cot.bt, cot.ct, cot.dt, cot.dp, cot.kh, cot.sl));
   const theoDoi = new ResizeObserver(() => ve());
   theoDoi.observe(khungVe);
   el.luuNgay = () => luuPhien.ngay();

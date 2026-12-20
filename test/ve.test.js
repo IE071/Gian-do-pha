@@ -8,7 +8,7 @@ import { timDoiTuong, taoDoi } from '../js/ve/canh.js';
 import { veGianDo } from '../js/ve/ve-gian-do.js';
 
 const CO = [[375, 375], [820, 640], [1000, 960]];
-const KIEU = [{ kieu: 'deu' }, { kieu: 'can', tiLe: 0.7 }, { kieu: 'vuong', gocVuong: 'trai' }, { kieu: 'vuong', gocVuong: 'phai' }];
+const KIEU = [{ kieu: 'deu' }, { kieu: 'vuong', gocVuong: 'trai' }, { kieu: 'vuong', gocVuong: 'phai' }];
 
 function dungCanh(he, tamGiac, [rong, cao], bangId) {
   const g = chuanGianDo({ tamGiac, bangId });

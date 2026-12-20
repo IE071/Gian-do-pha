@@ -69,7 +69,7 @@ nhom('lời giải thích', () => {
 nhom('giản đồ lưu', () => {
   test('dữ liệu hỏng hoặc thiếu thì về mặc định', () => {
     const g = chuanGianDo({ heId: 5, tamGiac: { kieu: 'x', tiLe: 99 }, dinh: { deu: { trai: 'A', phai: 'A', tren: 'W' } }, nhin: { phong: 'a' }, M: { a: 'x', b: 1 } });
-    bang([g.heId, g.tamGiac, g.dinh, g.nhin, g.M], ['5', { kieu: 'deu', tiLe: 1.6, gocVuong: 'trai' }, {}, { tam: null, phong: 1 }, null]);
+    bang([g.heId, g.tamGiac, g.dinh, g.nhin, g.M], ['5', { kieu: 'deu', gocVuong: 'trai' }, {}, { tam: null, phong: 1 }, null]);
     bang(chuanGianDo(chuanGianDo(g)), chuanGianDo(g));
   });
   test('vị trí đỉnh: mặc định nước ở dưới trái, vuông cân thì góc vuông là muối A', () => {

@@ -3,6 +3,7 @@ import { s } from '../giao-dien/dom.js';
 import { sangXY, toaDoDinh } from '../tinh/toa-do.js';
 import { catDaGiac, choRongNhat, dienTich } from '../tinh/hinh-hoc.js';
 import { nhietDo, tenE, tenVung } from '../tinh/mo-ta.js';
+import { khoaDiemSo, khoaDinhDiem, khoaRan } from '../tinh/ten-diem.js';
 import { dsDinh, dsRanTrong, dsThamChieu, taoDoi, tpCua } from './canh.js';
 import { veLuoi } from './luoi.js';
 import { datNhan, duongDi, gomNhan, MUC, NHAN, nhat, toMau, veDonBay, veDuong, veM, veSoc, veTron, veVuong, veVuongMo } from './nen-ve.js';
@@ -22,7 +23,7 @@ export function toVung(v, lop, chat, ma) {
  *   ma, nhanCu (Map, đang kéo thì dùng lại chỗ cũ) }
  * Trả về { cacLop: [SVG], nhan: Map khóa → nhãn đã đặt }.
  */
-export function veGianDo({ tg, kn, khung, lop, chat, tranh = [] }, { luoi = true, nhan = true, coChu = 13, nhanKeo = {}, chon = null, M = null, donBay = null, duong: duongBai = null, ma = 'soc', nhanCu = null }) {
+export function veGianDo({ tg, kn, khung, lop, chat, tranh = [] }, { luoi = true, nhan = true, coChu = 13, nhanKeo = {}, chon = null, M = null, donBay = null, duong: duongBai = null, ma = 'soc', nhanCu = null, duongChia = true, duongPhu = [], tenDiem: dat = {}, doiTen }) {
   const doi = taoDoi(tg, kn);
   const td = toaDoDinh(tg);
   const dinh3 = ['trai', 'phai', 'tren'].map((v) => kn.toi(td[v]));
@@ -48,7 +49,9 @@ export function veGianDo({ tg, kn, khung, lop, chat, tranh = [] }, { luoi = true
     ...(phu ? [...noi(phu, { 'stroke-dasharray': '4 4' }), ...bao(phu, DUT)] : []),
     ...(chinh ? [...noi(chinh, {}), ...bao(chinh, {})] : []),
     // Đường chia vùng toàn rắn, nét đứt.
-    ...(chinh?.dn.ranKho?.chia || []).map(([p, q]) => s('path', { d: duongDi([doi(p), doi(q)]), fill: 'none', stroke: '#4b5a57', 'stroke-width': 1.2, 'stroke-dasharray': '6 4' })),
+    ...((duongChia && chinh?.dn.ranKho?.chia) || []).map(([p, q]) => s('path', { d: duongDi([doi(p), doi(q)]), fill: 'none', stroke: '#4b5a57', 'stroke-width': 1.2, 'stroke-dasharray': '6 4' })),
+    // Đường phụ người dùng vẽ thêm.
+    ...duongPhu.map((d) => s('path', { d: duongDi([doi(d.tu), doi(d.den)]), fill: 'none', stroke: d.mau, 'stroke-width': 1.8, 'stroke-dasharray': '7 4' })),
     s('path', { d: duongDi(dinh3, true), fill: 'none', stroke: MUC, 'stroke-width': 1.6, 'stroke-linejoin': 'round' }),
   ];
 
@@ -100,17 +103,33 @@ export function veGianDo({ tg, kn, khung, lop, chat, tranh = [] }, { luoi = true
   }
 
   // Nhãn
-  const { ds, them } = gomNhan({ kn, coChu, nhanKeo });
+  const { ds, them } = gomNhan({ kn, coChu, nhanKeo, doiTen });
   const trongKhung = (q) => q.x >= khung.x0 && q.x <= khung.x1 && q.y >= khung.y0 && q.y <= khung.y1;
   const HUONG_DINH = { trai: [112, 135, 90, 67, 157, 45, 180], phai: [67, 45, 90, 112, 22, 135, 0], tren: [-90, -67, -112, -45, -135, 0, 180] };
-  for (const d of cacDinh) if (trongKhung(d.q)) them(`dinh-${d.k}`, ten[d.k], d.q, { dam: true, co: coChu + 1, uuTien: 100, huong: HUONG_DINH[d.vt] });
+  for (const d of cacDinh) {
+    const tenDat = dat[khoaDinhDiem(d.k)] || (d.khoa && dat[khoaRan(d.khoa)]);
+    if (trongKhung(d.q)) them(`dinh-${d.k}`, tenDat || ten[d.k], d.q, { dam: true, co: coChu + 1, uuTien: 100, huong: HUONG_DINH[d.vt] });
+  }
   if (M) {
     const q = doi(M);
     if (trongKhung(q)) {
       cham.push({ ...q, r: 8 });
-      them('M', 'M', q, { dam: true, co: coChu + 1, uuTien: 95 });
+      them('M', dat.M || 'M', q, { dam: true, co: coChu + 1, uuTien: 95 });
     }
   }
+  duongPhu.forEach((d, i) => {
+    const [p, q] = [doi(d.tu), doi(d.den)];
+    const giua = { x: (p.x + q.x) / 2, y: (p.y + q.y) / 2 };
+    if (d.ten && trongKhung(giua)) them(`phu-${i}`, d.ten, giua, { co: coChu - 1, uuTien: 70 });
+  });
+  // Điểm số liệu (không phải điểm hai pha) chỉ ghi nhãn khi được đặt tên.
+  for (const lp of lop) {
+    for (const d of lp.dn.diem) {
+      const t = d.pha.length === 2 ? null : dat[khoaDiemSo(d)];
+      if (t && trongKhung(doi(d))) them(`diem-${d.a}-${d.b}`, t, doi(d), { dam: true, uuTien: 88 });
+    }
+  }
+  const tenHaiPha = new Set(lop.flatMap((lp) => lp.dn.haiPha.map((e) => tenE(lp.dn, e))));
   // Điểm hai pha đã có nhãn riêng thì đòn bẩy không ghi thêm nhãn trùng.
   const dd = veDuong(duongBai, doi);
   for (const d of dd.diem) {
@@ -120,7 +139,7 @@ export function veGianDo({ tg, kn, khung, lop, chat, tranh = [] }, { luoi = true
   const db = veDonBay(donBay, doi);
   for (const d of db.diem) {
     cham.push({ ...d.q, r: 7 });
-    if (trongKhung(d.q) && !(nhan && /^E/.test(d.ky))) them(`db-${d.ky}`, d.ky, d.q, { dam: true, uuTien: 94 });
+    if (trongKhung(d.q) && !(nhan && tenHaiPha.has(d.ky))) them(`db-${d.ky}`, d.ky, d.q, { dam: true, uuTien: 94 });
   }
   if (nhan) {
     lop.forEach((lp, i) => {
@@ -129,8 +148,8 @@ export function veGianDo({ tg, kn, khung, lop, chat, tranh = [] }, { luoi = true
         if (trongKhung(q)) them(`E${i}-${e.so}`, tenE(lp.dn, e) + (lop.length > 1 ? ` (${nhietDo(lp)})` : ''), q, { dam: true, uuTien: 90 - i * 5 });
       }
     });
-    for (const { khoa, r } of ranTrong) if (trongKhung(doi(r))) them(`ran-${khoa}`, r.kyHieu, doi(r), { uuTien: 80 });
-    for (const { khoa, r } of thamChieu) if (trongKhung(doi(r))) them(`tc-${khoa}`, `${r.kyHieu} (tham chiếu)`, doi(r), { co: coChu - 2, uuTien: 60 });
+    for (const { khoa, r } of ranTrong) if (trongKhung(doi(r))) them(`ran-${khoa}`, dat[khoaRan(khoa)] || r.kyHieu, doi(r), { uuTien: 80 });
+    for (const { khoa, r } of thamChieu) if (trongKhung(doi(r))) them(`tc-${khoa}`, `${dat[khoaRan(khoa)] || r.kyHieu} (tham chiếu)`, doi(r), { co: coChu - 2, uuTien: 60 });
     for (const v of chinh?.dn.vung || []) {
       const khoa = `vung-${v.khoa}`;
       const chu = tenVung(chinh, v);

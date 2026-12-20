@@ -1,5 +1,5 @@
 // Cấu trúc một giản đồ (đang xem hoặc đã lưu) và việc dựng các lớp nhiệt độ để vẽ.
-// g = { id?, ten?, heId, bangId: [id bảng 1, id bảng 2 | null], tamGiac: { kieu, tiLe, gocVuong }, dinh: { <kiểu>: {trai, phai, tren} },
+// g = { id?, ten?, heId, bangId: [id bảng 1, id bảng 2 | null], tamGiac: { kieu, gocVuong }, dinh: { <kiểu>: {trai, phai, tren} },
 //       nhin: { tam, phong }, luoi, nhan, nhanKeo, M: { a, b } | null, tongLuong: { so, dv }, theo: chất dùng để đo đoạn đòn bẩy }
 // Hệ 2 cấu tử không dùng bangId, tamGiac, dinh; thêm truc: { nuocPhai }, M là { a, t }, nhin.tam là { x: % muối, y: nhiệt độ }.
 import { dinhMacDinh, taoTamGiac } from '../tinh/toa-do.js';
@@ -12,6 +12,7 @@ import { cachGoiDong, kiemTraHe2 } from './kiem-tra-2ct.js';
 const so = (x, mac, min, max) => (Number.isFinite(x) ? Math.min(max, Math.max(min, x)) : mac);
 const laDinh = (d) => d && ['A', 'B', 'W'].every((k) => [d.trai, d.phai, d.tren].includes(k));
 const laSo = (x) => x !== null && x !== '' && Number.isFinite(Number(x));
+const laDiem = (p) => Number.isFinite(p?.a) && Number.isFinite(p?.b);
 export const khoaDinh = (tg) => (tg.kieu === 'vuong' ? `vuong-${tg.gocVuong}` : tg.kieu);
 
 /** Bản sạch của một giản đồ, đọc được cả file cũ hoặc thiếu trường. */
@@ -28,7 +29,8 @@ export function chuanGianDo(g = {}) {
 
   const t = g.tamGiac || {};
   const tamGiac = {
-    kieu: ['deu', 'can', 'vuong'].includes(t.kieu) ? t.kieu : 'deu', tiLe: so(t.tiLe, 1, 0.4, 1.6), gocVuong: t.gocVuong === 'phai' ? 'phai' : 'trai',
+    // Loại "cân" đã bỏ: giản đồ lưu kiểu đó mở bằng vuông cân, số liệu theo % không đổi.
+    kieu: t.kieu === 'can' ? 'vuong' : ['deu', 'vuong'].includes(t.kieu) ? t.kieu : 'deu', gocVuong: t.gocVuong === 'phai' ? 'phai' : 'trai',
   };
   const tam = g.nhin?.tam;
   return {
@@ -41,6 +43,10 @@ export function chuanGianDo(g = {}) {
     tongLuong: { so: String(g.tongLuong?.so ?? ''), dv: KHOI_LUONG[g.tongLuong?.dv] ? g.tongLuong.dv : 'g' },
     truc: { nuocPhai: g.truc?.nuocPhai === true }, theo: ['A', 'B', 'W'].includes(g.theo) ? g.theo : null,
     bai: chuanBai(g.bai),
+    duongChia: g.duongChia !== false,
+    duongPhu: (Array.isArray(g.duongPhu) ? g.duongPhu : []).filter((d) => laDiem(d?.tu) && laDiem(d?.den)).map((d) => ({
+      ten: String(d.ten ?? ''), mau: /^#[0-9a-f]{6}$/i.test(d.mau) ? d.mau : '#7a3ea8', tu: { a: d.tu.a, b: d.tu.b }, den: { a: d.den.a, b: d.den.b } })),
+    tenDiem: Object.fromEntries(Object.entries(g.tenDiem && typeof g.tenDiem === 'object' ? g.tenDiem : {}).filter(([, t]) => typeof t === 'string' && t.trim()).map(([k, t]) => [k, t.trim()])),
   };
 }
 

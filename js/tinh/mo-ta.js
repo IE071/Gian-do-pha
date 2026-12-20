@@ -43,9 +43,18 @@ function moTaRanKho(lop, p) {
     return { ...kho, yNghia: `${chung} Vùng này chia thành các tam giác ${tamGiac.map((t) => ten(t).join(' – ')).join('; ')}: điểm nằm trong tam giác nào thì gồm ba chất rắn ở ba đỉnh đó. ${quyUoc}${ghiThem}` };
   }
   const moTa = ten(ds);
+  const gon = ds.map((x) => tenGon(lop, x.khoa));
   const viTri = ['', `trùng điểm ${moTa[0]}`, `trên đoạn nối ${moTa.join(' – ')}`, `trong tam giác ${moTa.join(' – ')}`][ds.length];
-  return { ...kho, tieuDe: `Vùng toàn rắn (${moTa.join(' + ')})`, pha: moTa.map((x) => `${x} rắn`),
+  return { ...kho, tieuDe: `Vùng toàn rắn (${gon.join(' + ')})`, pha: moTa.map((x) => `${x} rắn`),
     yNghia: `${chung} Điểm nằm ${viTri}, nên hệ gồm ${moTa.length === 1 ? 'chất rắn đó' : `${moTa.length} chất rắn đó; lượng từng chất tính bằng đòn bẩy trong hình`}. ${quyUoc}${ghiThem}` };
+}
+
+/** Tên chất rắn trong tên vùng: muối khan ghi công thức, hydrat và muối kép ghi tên khoáng hoặc tên người dùng đặt. */
+function tenGon(lop, khoa) {
+  const r = lop.ran.get(khoa);
+  if (khoa === KHOA_NUOC) return 'nước đá';
+  const khan = r.tp.W.laKhong() && (r.tp.A.laKhong() || r.tp.B.laKhong());
+  return khan ? hienCongThuc(r.congThuc) : r.ten || hienCongThuc(r.congThuc);
 }
 
 /** Giải thích một vùng: { tieuDe, trangThai, pha: [...], yNghia }. p (tùy chọn): điểm đang xét. */
@@ -53,16 +62,16 @@ export function moTaVung(lop, v, p = null) {
   const t = nhietDo(lop);
   const [r1, r2] = v.pha.map((k) => tenPha(lop, k));
   if (v.loai === 'L') {
-    return { tieuDe: 'Vùng dung dịch chưa bão hòa', trangThai: 'Chưa bão hòa', pha: ['dung dịch (L)'],
+    return { tieuDe: 'Vùng 1 pha (chưa bão hòa)', trangThai: 'Chưa bão hòa', pha: ['dung dịch (L)'],
       yNghia: `Ở ${t} hai muối tan hết và vẫn hòa tan thêm được. Muốn có tinh thể phải bay hơi nước, thêm muối hoặc đổi nhiệt độ.` };
   }
   if (v.loai === 'L1') {
-    return { tieuDe: `Vùng kết tinh ${r1}`, trangThai: 'Đã kết tinh', pha: [`dung dịch bão hòa ${r1}`, ranCua(lop, v.pha[0])],
+    return { tieuDe: `Vùng rắn + lỏng (${tenGon(lop, v.pha[0])})`, trangThai: 'Đã kết tinh', pha: [`dung dịch bão hòa ${r1}`, ranCua(lop, v.pha[0])],
       yNghia: `Hỗn hợp tự tách thành dung dịch và ${ranCua(lop, v.pha[0])}. Kẻ đường thẳng từ điểm ${r1} qua điểm đang xét, gặp đường bão hòa ở đâu thì đó là dung dịch.` };
   }
   if (v.loai === 'L2') {
     const e = tenE(lop.dn, v.e);
-    return { tieuDe: `Vùng kết tinh cả ${r1} và ${r2}`, trangThai: 'Đã kết tinh', pha: [`dung dịch ${e}`, ...v.pha.map((k) => ranCua(lop, k))],
+    return { tieuDe: `Vùng 3 pha (${tenGon(lop, v.pha[0])} + ${tenGon(lop, v.pha[1])} + dung dịch ${e})`, trangThai: 'Đã kết tinh', pha: [`dung dịch ${e}`, ...v.pha.map((k) => ranCua(lop, k))],
       yNghia: `Ba pha cùng có mặt. Ở ${t} dung dịch luôn có thành phần của điểm ${e}; đi lại trong tam giác này chỉ làm đổi lượng của từng pha.` };
   }
   return moTaRanKho(lop, p);
